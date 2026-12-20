@@ -91,3 +91,68 @@ def get_all_products():
     return fetch_all_dicts(
         "SELECT ProductID, SKU, ProductName FROM dbo.Products ORDER BY SKU"
     )
+
+# ===========================
+# ۵. لیست سفارش‌ها
+# ===========================
+def get_all_orders():
+    return fetch_all_dicts("""
+        SELECT
+            o.OrderID,
+            o.CustomerName,
+            o.DestinationCity,
+            w.WarehouseName,
+            c.CourierName,
+            o.CustomerType,
+            o.OrderStatus,
+            o.RequiredDeliveryDate,
+            o.DeliveredAt
+        FROM dbo.Orders o
+        LEFT JOIN dbo.Warehouses w ON o.SourceWarehouseID = w.WarehouseID
+        LEFT JOIN dbo.Couriers c ON o.CourierID = c.CourierID
+        ORDER BY o.OrderID DESC
+    """)
+
+# ===========================
+# ۶. لاگ‌ها و هشدارهای حسابرسی (Audit - Read Only)
+# ===========================
+def get_stock_movements(limit=100):
+    return fetch_all_dicts(f"""
+        SELECT TOP {int(limit)}
+            m.MovementID,
+            m.BatchID,
+            fw.WarehouseName AS FromWarehouse,
+            tw.WarehouseName AS ToWarehouse,
+            m.MovementType,
+            m.Qty,
+            m.RelatedOrderID,
+            m.MovementDate
+        FROM dbo.StockMovements m
+        LEFT JOIN dbo.Warehouses fw ON m.FromWarehouseID = fw.WarehouseID
+        LEFT JOIN dbo.Warehouses tw ON m.ToWarehouseID = tw.WarehouseID
+        ORDER BY m.MovementID DESC
+    """)
+
+
+def get_sla_breach_logs(limit=100):
+    return fetch_all_dicts(f"""
+        SELECT TOP {int(limit)}
+            l.BreachID,
+            l.OrderID,
+            c.CourierName,
+            l.DelayHours,
+            l.PenaltyAmount,
+            l.Severity,
+            l.LoggedAt
+        FROM dbo.SLABreachLogs l
+        LEFT JOIN dbo.Couriers c ON l.CourierID = c.CourierID
+        ORDER BY l.BreachID DESC
+    """)
+
+
+def get_restock_alerts(limit=100):
+    return fetch_all_dicts(f"""
+        SELECT TOP {int(limit)} *
+        FROM dbo.RestockAlerts
+        ORDER BY 1 DESC
+    """)
