@@ -1,0 +1,130 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}لاگ‌ها و هشدارها{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">مرکز لاگ‌ها، تخلفات SLA و هشدارها</h4>
+        <p class="text-muted mb-0">نمایش فقط‌خواندنی (Read-Only) از جداول <code>StockMovements</code>، <code>SLABreachLogs</code> و <code>RestockAlerts</code></p>
+    </div>
+    <span class="badge bg-secondary-subtle text-dark border px-3 py-2">
+        <i class="bi bi-lock ms-1"></i> حالت فقط‌خواندنی
+    </span>
+</div>
+
+<!-- تب‌های ناوبری -->
+<ul class="nav nav-tabs mb-3" id="auditTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="movements-tab" data-bs-toggle="tab" data-bs-target="#movements" type="button" role="tab">
+            <i class="bi bi-arrow-left-right ms-1"></i> گردش موجودی ({{ movements|length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="sla-tab" data-bs-toggle="tab" data-bs-target="#sla" type="button" role="tab">
+            <i class="bi bi-exclamation-octagon ms-1"></i> تخلفات SLA ({{ sla_logs|length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="restock-tab" data-bs-toggle="tab" data-bs-target="#restock" type="button" role="tab">
+            <i class="bi bi-bell ms-1"></i> هشدارهای شارژ مجدد ({{ restock_alerts|length }})
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="auditTabsContent">
+    <!-- تب ۱: گردش موجودی -->
+    <div class="tab-pane fade show active" id="movements" role="tabpanel">
+        <div class="card table-card p-3">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>بچ</th>
+                            <th>نوع حرکت</th>
+                            <th>انبار مبدا</th>
+                            <th>انبار مقصد</th>
+                            <th>تعداد</th>
+                            <th>سفارش مرتبط</th>
+                            <th>تاریخ ثبت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in movements %}
+                        <tr>
+                            <td>{{ m.MovementID }}</td>
+                            <td><code>#{{ m.BatchID }}</code></td>
+                            <td><span class="badge bg-info-subtle text-dark border">{{ m.MovementType }}</span></td>
+                            <td>{{ m.FromWarehouse|default:"-" }}</td>
+                            <td>{{ m.ToWarehouse|default:"-" }}</td>
+                            <td class="fw-bold">{{ m.Qty }}</td>
+                            <td>{% if m.RelatedOrderID %}#{{ m.RelatedOrderID }}{% else %}-{% endif %}</td>
+                            <td>{{ m.MovementDate|date:"Y-m-d H:i"|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="8" class="text-center text-muted py-3">رکوردی یافت نشد.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- تب ۲: تخلفات SLA -->
+    <div class="tab-pane fade" id="sla" role="tabpanel">
+        <div class="card table-card p-3">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>سفارش</th>
+                            <th>پیک</th>
+                            <th>تاخیر (ساعت)</th>
+                            <th>مبلغ جریمه (تومان)</th>
+                            <th>شدت</th>
+                            <th>زمان ثبت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for l in sla_logs %}
+                        <tr>
+                            <td>{{ l.BreachID }}</td>
+                            <td><code>#{{ l.OrderID }}</code></td>
+                            <td>{{ l.CourierName|default:"-" }}</td>
+                            <td class="fw-bold text-danger">{{ l.DelayHours }}</td>
+                            <td class="fw-bold">{{ l.PenaltyAmount|floatformat:0 }}</td>
+                            <td>
+                                {% if l.Severity == 'Critical' or l.Severity == 'High' %}
+                                    <span class="badge bg-danger">{{ l.Severity }}</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">{{ l.Severity }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ l.LoggedAt|date:"Y-m-d H:i"|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center text-muted py-3">تخلف SLA ثبت نشده است.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- تب ۳: هشدارهای شارژ مجدد -->
+    <div class="tab-pane fade" id="restock" role="tabpanel">
+        <div class="card table-card p-3">
+            <div class="text-center text-muted py-4">
+                {% if restock_alerts %}
+                    <p class="mb-2 fw-bold">{{ restock_alerts|length }} هشدار ثبت شده است.</p>
+                {% else %}
+                    <i class="bi bi-check-circle fs-2 text-success d-block mb-2"></i>
+                    در حال حاضر هیچ هشدار شارژ مجددی در جدول <code>RestockAlerts</code> ثبت نشده است.
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

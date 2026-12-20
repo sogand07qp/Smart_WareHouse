@@ -156,3 +156,47 @@ def get_restock_alerts(limit=100):
         FROM dbo.RestockAlerts
         ORDER BY 1 DESC
     """)
+
+# ===========================
+# ۶. لاگ‌ها و هشدارهای حسابرسی (Audit - Read Only)
+# ===========================
+def get_stock_movements(limit=100):
+    return fetch_all_dicts(f"""
+        SELECT TOP {int(limit)}
+            m.MovementID,
+            m.BatchID,
+            fw.WarehouseName AS FromWarehouse,
+            tw.WarehouseName AS ToWarehouse,
+            m.MovementType,
+            m.Qty,
+            m.RelatedOrderID,
+            m.MovementDate
+        FROM dbo.StockMovements m
+        LEFT JOIN dbo.Warehouses fw ON m.FromWarehouseID = fw.WarehouseID
+        LEFT JOIN dbo.Warehouses tw ON m.ToWarehouseID = tw.WarehouseID
+        ORDER BY m.MovementID DESC
+    """)
+
+
+def get_sla_breach_logs(limit=100):
+    return fetch_all_dicts(f"""
+        SELECT TOP {int(limit)}
+            l.BreachID,
+            l.OrderID,
+            c.CourierName,
+            l.DelayHours,
+            l.PenaltyAmount,
+            l.Severity,
+            l.LoggedAt
+        FROM dbo.SLABreachLogs l
+        LEFT JOIN dbo.Couriers c ON l.CourierID = c.CourierID
+        ORDER BY l.BreachID DESC
+    """)
+
+
+def get_restock_alerts(limit=100):
+    return fetch_all_dicts(f"""
+        SELECT TOP {int(limit)} *
+        FROM dbo.RestockAlerts
+        ORDER BY 1 DESC
+    """)
