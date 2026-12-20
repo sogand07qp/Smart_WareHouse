@@ -77,3 +77,17 @@ def transfer_stock(source_wh_id, dest_wh_id, product_id, qty):
 
 def cancel_order_release_stock(order_id):
     execute_sp("dbo.sp_CancelOrder_ReleaseStock", [order_id])
+
+# ===========================
+# ۴. لیست‌های کمکی برای فرم‌ها
+# ===========================
+def get_all_warehouses():
+    return fetch_all_dicts(
+        "SELECT WarehouseID, WarehouseCode, WarehouseName FROM dbo.Warehouses ORDER BY WarehouseCode"
+    )
+
+
+def get_all_products():
+    return fetch_all_dicts(
+        "SELECT ProductID, SKU, ProductName FROM dbo.Products ORDER BY SKU"
+    )

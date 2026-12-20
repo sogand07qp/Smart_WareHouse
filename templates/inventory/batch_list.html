@@ -1,0 +1,60 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}موجودی و هشدار انقضا{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">مدیریت موجودی و هشدار انقضا</h4>
+        <p class="text-muted mb-0">نمایش خروجی تابع <code>fn_GetExpiringBatches</code></p>
+    </div>
+    <a href="{% url 'inventory:transfer' %}" class="btn btn-primary">
+        <i class="bi bi-arrow-left-right ms-1"></i> انتقال بین‌انباری
+    </a>
+</div>
+
+<div class="card table-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-auto">
+            <label class="form-label small fw-bold">بازه بررسی انقضا (روز):</label>
+            <input type="number" name="days" value="{{ days }}" min="1" max="365" class="form-control">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">اعمال فیلتر</button>
+        </div>
+    </form>
+</div>
+
+<div class="card table-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>کد انبار</th>
+                    <th>SKU</th>
+                    <th>نام کالا</th>
+                    <th>شماره بچ</th>
+                    <th>تاریخ انقضا</th>
+                    <th>روز باقی‌مانده</th>
+                    <th>موجودی آزاد</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in batches %}
+                <tr class="{% if b.DaysToExpiry <= 0 %}table-danger{% elif b.DaysToExpiry <= 10 %}table-warning{% endif %}">
+                    <td><span class="badge bg-secondary">{{ b.WarehouseCode }}</span></td>
+                    <td><code>{{ b.SKU }}</code></td>
+                    <td>{{ b.ProductName }}</td>
+                    <td>{{ b.BatchNumber }}</td>
+                    <td>{{ b.ExpiryDate }}</td>
+                    <td class="fw-bold">{{ b.DaysToExpiry }}</td>
+                    <td>{{ b.AvailableQty }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-3">بچی در این بازه یافت نشد.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

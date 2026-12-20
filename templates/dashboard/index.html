@@ -1,0 +1,149 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}داشبورد مدیریت{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">داشبورد مدیریتی انبار هوشمند</h4>
+        <p class="text-muted mb-0">گزارش لحظه‌ای موجودی، وضعیت سفارش‌ها و عملکرد SLA پیک‌ها</p>
+    </div>
+    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+        <i class="bi bi-database-check ms-1"></i> متصل به SmartWarehouseDB
+    </span>
+</div>
+
+<!-- کارت‌های آماری (KPI) -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card kpi-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted d-block">موجودی آزاد کل</small>
+                    <h3 class="fw-bold text-primary mb-0">{{ total_available }}</h3>
+                </div>
+                <i class="bi bi-box-seam fs-2 text-primary opacity-75"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted d-block">کل سفارش‌ها</small>
+                    <h3 class="fw-bold text-success mb-0">{{ total_orders }}</h3>
+                </div>
+                <i class="bi bi-bag-check fs-2 text-success opacity-75"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted d-block">بچ‌های در شرف انقضا (۳۰ روز)</small>
+                    <h3 class="fw-bold text-warning mb-0">{{ expiring_count }}</h3>
+                </div>
+                <i class="bi bi-exclamation-triangle fs-2 text-warning opacity-75"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted d-block">مجموع جریمه SLA (تومان)</small>
+                    <h3 class="fw-bold text-danger mb-0">{{ total_penalty|floatformat:0 }}</h3>
+                </div>
+                <i class="bi bi-clock-history fs-2 text-danger opacity-75"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- نمودارها -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card table-card p-3 h-100">
+            <h6 class="fw-bold mb-3">نمودار جریمه تاخیر پیک‌ها (SLA)</h6>
+            <canvas id="courierChart" height="120"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card table-card p-3 h-100">
+            <h6 class="fw-bold mb-3">توزیع وضعیت سفارش‌ها</h6>
+            <canvas id="statusChart" height="180"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- جدول خلاصه موجودی انبارها -->
+<div class="card table-card p-3">
+    <h6 class="fw-bold mb-3">خلاصه موجودی انبارها (vw_WarehouseStockSummary)</h6>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>کد انبار</th>
+                    <th>نام انبار</th>
+                    <th>SKU</th>
+                    <th>نام کالا</th>
+                    <th>موجودی فیزیکی</th>
+                    <th>رزرو شده</th>
+                    <th>موجودی آزاد</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in stock_summary %}
+                <tr>
+                    <td><span class="badge bg-secondary">{{ row.WarehouseCode }}</span></td>
+                    <td>{{ row.WarehouseName }}</td>
+                    <td><code>{{ row.SKU }}</code></td>
+                    <td>{{ row.ProductName }}</td>
+                    <td>{{ row.HealthyPhysicalQty }}</td>
+                    <td>{{ row.HealthyReservedQty }}</td>
+                    <td class="fw-bold text-primary">{{ row.AvailableQty }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-3">داده‌ای یافت نشد.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const courierLabels = {{ courier_labels_json|safe }};
+    const courierPenalties = {{ courier_penalties_json|safe }};
+    const statusLabels = {{ status_labels_json|safe }};
+    const statusValues = {{ status_values_json|safe }};
+
+    new Chart(document.getElementById('courierChart'), {
+        type: 'bar',
+        data: {
+            labels: courierLabels,
+            datasets: [{
+                label: 'مبلغ جریمه (تومان)',
+                data: courierPenalties,
+                backgroundColor: '#ef4444',
+                borderRadius: 6
+            }]
+        },
+        options: { responsive: true }
+    });
+
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                data: statusValues,
+                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#6366f1']
+            }]
+        },
+        options: { responsive: true }
+    });
+</script>
+{% endblock %}
