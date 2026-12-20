@@ -46,3 +46,27 @@ def index(request):
         'status_values_json': json.dumps(list(status_counts.values())),
     }
     return render(request, 'dashboard/index.html', context)
+
+from django.http import JsonResponse
+
+
+def api_summary(request):
+    """خروجی JSON برای داشبورد مدیریتی (مناسب تست API و مصرف فرانت‌اند)"""
+    stock_summary = get_warehouse_stock_summary()
+    courier_sla = get_courier_sla_performance()
+    order_overview = get_order_status_overview()
+    expiring_batches = get_expiring_batches(30)
+
+    data = {
+        'kpis': {
+            'total_physical': sum(r.get('HealthyPhysicalQty') or 0 for r in stock_summary),
+            'total_available': sum(r.get('AvailableQty') or 0 for r in stock_summary),
+            'total_orders': sum(r.get('OrderCount') or 0 for r in order_overview),
+            'expiring_batches_30d': len(expiring_batches),
+            'total_sla_penalty': sum(float(r.get('TotalPenaltyAmount') or 0) for r in courier_sla),
+        },
+        'stock_summary': stock_summary,
+        'courier_sla': courier_sla,
+        'order_overview': order_overview,
+    }
+    return JsonResponse(data, safe=False, json_dumps_params={'ensure_ascii': False, 'default': str})

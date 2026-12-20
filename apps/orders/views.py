@@ -41,3 +41,14 @@ def order_cancel(request, order_id):
         except Exception as e:
             messages.error(request, f'خطا در لغو سفارش {order_id}: {e}')
     return redirect('orders:list')
+
+from django.http import JsonResponse
+
+
+def api_orders(request):
+    orders = get_all_orders()
+    return JsonResponse(
+        {'count': len(orders), 'orders': orders},
+        safe=False,
+        json_dumps_params={'ensure_ascii': False, 'default': str},
+    )

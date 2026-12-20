@@ -8,4 +8,5 @@ urlpatterns = [
     path('<int:order_id>/reserve/', views.order_reserve, name='reserve'),
     path('<int:order_id>/deliver/', views.order_deliver, name='deliver'),
     path('<int:order_id>/cancel/', views.order_cancel, name='cancel'),
+    path('api/list/', views.api_orders, name='api_orders'),
 ]

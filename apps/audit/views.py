@@ -17,3 +17,17 @@ def audit_dashboard(request):
         'restock_alerts': restock_alerts,
     }
     return render(request, 'audit/index.html', context)
+
+from django.http import JsonResponse
+
+
+def api_audit(request):
+    return JsonResponse(
+        {
+            'movements': get_stock_movements(100),
+            'sla_breach_logs': get_sla_breach_logs(100),
+            'restock_alerts': get_restock_alerts(100),
+        },
+        safe=False,
+        json_dumps_params={'ensure_ascii': False, 'default': str},
+    )

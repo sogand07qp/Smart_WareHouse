@@ -43,3 +43,15 @@ def transfer_view(request):
         'warehouses': warehouses,
         'products': products,
     })
+
+from django.http import JsonResponse
+
+
+def api_batches(request):
+    days = int(request.GET.get('days', 30))
+    batches = get_expiring_batches(days)
+    return JsonResponse(
+        {'days': days, 'count': len(batches), 'batches': batches},
+        safe=False,
+        json_dumps_params={'ensure_ascii': False, 'default': str},
+    )
