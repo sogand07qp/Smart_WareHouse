@@ -1,0 +1,207 @@
+﻿{% extends "base_panel.html" %}
+{% block title %}پنل ادمین کل | انبارینو{% endblock %}
+{% block page_title %}پنل مدیر ارشد سیستم (امنیت و بحران){% endblock %}
+{% block page_subtitle %}مدیریت کاربران و نقش‌ها (RBAC)، سلامت دیتابیس و لاگ‌های حسابرسی{% endblock %}
+
+{% block sidebar_title %}منوی مدیر ارشد سیستم{% endblock %}
+{% block sidebar_nav %}
+<button type="button" class="sidebar-link active" onclick="showRoleTab('tab-ad-health', this)">
+    <i class="bi bi-database-check"></i><span>سلامت سیستم</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-ad-users', this)">
+    <i class="bi bi-person-gear"></i><span>کاربران و نقش‌ها (RBAC)</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-ad-logs', this)">
+    <i class="bi bi-journal-text"></i><span>لاگ‌های SLA و گردش‌ها</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- تب ۱: سلامت سیستم -->
+<div class="role-tab-pane active" id="tab-ad-health">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">وضعیت اتصال دیتابیس</div>
+                    <div class="stat-value" style="font-size: 1.05rem;">{{ db_status }}</div>
+                </div>
+                <span class="stat-icon {% if 'خطا' in db_status %}red{% else %}green{% endif %}">
+                    <i class="bi bi-database-check"></i>
+                </span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">تعداد کل کاربران</div>
+                    <div class="stat-value">{{ total_users }}</div>
+                </div>
+                <span class="stat-icon slate"><i class="bi bi-people"></i></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">مجموع نقض‌های SLA</div>
+                    <div class="stat-value">{{ total_breaches }}</div>
+                </div>
+                <span class="stat-icon orange"><i class="bi bi-exclamation-triangle"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۲: کاربران و نقش‌ها -->
+<div class="role-tab-pane" id="tab-ad-users">
+    <div class="surface-card">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-person-gear"></i> مدیریت کاربران و نقش‌ها</h2>
+            <span class="badge rounded-pill badge-soft-slate">{{ total_users }} کاربر</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-clean table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>نام کاربری</th>
+                        <th>نام و نام خانوادگی</th>
+                        <th>وضعیت</th>
+                        <th>نقش فعلی</th>
+                        <th>تغییر نقش</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td class="text-muted">{{ u.id }}</td>
+                        <td class="fw-bold"><code>{{ u.username }}</code></td>
+                        <td>{{ u.get_full_name|default:"—" }}</td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="badge rounded-pill badge-soft-green">فعال</span>
+                            {% else %}
+                                <span class="badge rounded-pill badge-soft-red">غیرفعال</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_superuser %}
+                                <span class="badge rounded-pill badge-soft-orange">ادمین کل</span>
+                            {% elif u.groups.first %}
+                                <span class="badge rounded-pill badge-soft-slate">{{ u.groups.first.name }}</span>
+                            {% else %}
+                                <span class="text-muted small">بدون نقش</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" class="d-flex align-items-center gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="change_role">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <select name="new_role" class="form-select form-select-sm" style="min-width: 145px;">
+                                    {% for role_key, role_label in all_roles %}
+                                        <option value="{{ role_key }}" {% if u.groups.first and u.groups.first.name == role_key %}selected{% endif %}>
+                                            {{ role_label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-orange btn-sm text-nowrap">ذخیره نقش</button>
+                            </form>
+                        </td>
+                        <td>
+                            {% if u.id != request.user.id %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_active">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %} rounded-3 text-nowrap">
+                                    {% if u.is_active %}غیرفعال کردن{% else %}فعال کردن{% endif %}
+                                </button>
+                            </form>
+                            {% else %}
+                                <span class="text-muted small">حساب جاری</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">کاربری یافت نشد.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۳: لاگ‌های SLA و گردش موجودی -->
+<div class="role-tab-pane" id="tab-ad-logs">
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-clock-history"></i> آخرین لاگ‌های نقض SLA</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>سفارش</th>
+                                <th>پیک</th>
+                                <th>تاخیر (ساعت)</th>
+                                <th>جریمه</th>
+                                <th>شدت</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for l in sla_logs %}
+                            <tr>
+                                <td>#{{ l.OrderID }}</td>
+                                <td>{{ l.CourierName|default:"—" }}</td>
+                                <td>{{ l.DelayHours }}</td>
+                                <td>{{ l.PenaltyAmount }}</td>
+                                <td><span class="badge rounded-pill badge-soft-red">{{ l.Severity }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">لاگی ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-arrow-left-right"></i> آخرین گردش‌های موجودی</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>نوع</th>
+                                <th>بچ</th>
+                                <th>مبدا</th>
+                                <th>مقصد</th>
+                                <th>تعداد</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in movements %}
+                            <tr>
+                                <td><span class="badge rounded-pill badge-soft-slate">{{ m.MovementType }}</span></td>
+                                <td>#{{ m.BatchID }}</td>
+                                <td>{{ m.FromWarehouse|default:"—" }}</td>
+                                <td>{{ m.ToWarehouse|default:"—" }}</td>
+                                <td class="fw-bold">{{ m.Qty }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">گردشی ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

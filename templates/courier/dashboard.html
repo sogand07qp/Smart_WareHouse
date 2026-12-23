@@ -1,0 +1,177 @@
+﻿{% extends "base_panel.html" %}
+{% block title %}پنل پیک | انبارینو{% endblock %}
+{% block page_title %}پنل ناوگان پیک و تحویل (SLA){% endblock %}
+{% block page_subtitle %}مدیریت وضعیت شیفت، ثبت تحویل سفارش‌ها و پایش خودکار تاخیرها و جریمه‌های SLA{% endblock %}
+
+{% block sidebar_title %}منوی پیک{% endblock %}
+{% block sidebar_nav %}
+<button type="button" class="sidebar-link active" onclick="showRoleTab('tab-cr-shift', this)">
+    <i class="bi bi-toggle-on"></i><span>وضعیت شیفت</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-cr-orders', this)">
+    <i class="bi bi-truck"></i><span>سفارش‌های فعال من</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-cr-sla', this)">
+    <i class="bi bi-clock-history"></i><span>عملکرد و جریمه‌های SLA</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- تب ۱: وضعیت شیفت -->
+<div class="role-tab-pane active" id="tab-cr-shift">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">وضعیت فعلی شیفت</div>
+                    <div class="stat-value" style="font-size: 1.15rem;">
+                        {% if is_online %}آماده‌به‌کار{% else %}آفلاین{% endif %}
+                    </div>
+                </div>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle_status">
+                    <button type="submit" class="btn {% if is_online %}btn-outline-danger{% else %}btn-orange{% endif %} btn-sm rounded-3 text-nowrap">
+                        {% if is_online %}پایان شیفت{% else %}شروع شیفت{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">سفارش‌های فعال برای تحویل</div>
+                    <div class="stat-value">{{ active_orders|length }}</div>
+                </div>
+                <span class="stat-icon orange"><i class="bi bi-bag-check"></i></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">لاگ‌های اخیر SLA</div>
+                    <div class="stat-value">{{ sla_logs|length }}</div>
+                </div>
+                <span class="stat-icon red"><i class="bi bi-clock-history"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۲: سفارش‌های فعال من -->
+<div class="role-tab-pane" id="tab-cr-orders">
+    <div class="surface-card">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-truck"></i> سفارش‌های فعال تخصیص‌یافته</h2>
+            <span class="badge rounded-pill badge-soft-orange">{{ active_orders|length }} سفارش</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-clean table-hover">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>مشتری</th>
+                        <th>شهر مقصد</th>
+                        <th>انبار مبدا</th>
+                        <th>پیک</th>
+                        <th>وضعیت</th>
+                        <th>موعد تحویل</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in active_orders %}
+                    <tr>
+                        <td class="fw-bold">#{{ o.OrderID }}</td>
+                        <td>{{ o.CustomerName|default:"—" }}</td>
+                        <td>{{ o.DestinationCity|default:"—" }}</td>
+                        <td>{{ o.WarehouseName|default:"—" }}</td>
+                        <td>{{ o.CourierName|default:"—" }}</td>
+                        <td><span class="badge rounded-pill badge-soft-slate">{{ o.OrderStatus }}</span></td>
+                        <td class="small text-muted">{{ o.RequiredDeliveryDate|default:"—" }}</td>
+                        <td>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="deliver_order">
+                                <input type="hidden" name="order_id" value="{{ o.OrderID }}">
+                                <button type="submit" class="btn btn-orange btn-sm text-nowrap">ثبت تحویل و چک SLA</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">سفارش فعالی برای تحویل وجود ندارد.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۳: عملکرد و جریمه‌های SLA -->
+<div class="role-tab-pane" id="tab-cr-sla">
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-bar-chart-line"></i> عملکرد SLA پیک‌ها</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>نام پیک</th>
+                                <th>تعداد نقض</th>
+                                <th>مجموع جریمه</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in courier_stats %}
+                            <tr>
+                                <td class="fw-bold">{{ c.CourierName|default:"—" }}</td>
+                                <td>{{ c.BreachCount|default:0 }}</td>
+                                <td>{{ c.TotalPenaltyAmount|default:0 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted py-4">آماری ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-exclamation-triangle"></i> آخرین لاگ‌های نقض SLA</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>سفارش</th>
+                                <th>پیک</th>
+                                <th>تاخیر (ساعت)</th>
+                                <th>جریمه</th>
+                                <th>شدت</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for l in sla_logs %}
+                            <tr>
+                                <td>#{{ l.OrderID }}</td>
+                                <td>{{ l.CourierName|default:"—" }}</td>
+                                <td>{{ l.DelayHours }}</td>
+                                <td>{{ l.PenaltyAmount }}</td>
+                                <td><span class="badge rounded-pill badge-soft-red">{{ l.Severity }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">لاگی ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

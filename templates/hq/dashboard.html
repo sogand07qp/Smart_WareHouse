@@ -1,0 +1,316 @@
+﻿{% extends "base_panel.html" %}
+{% block title %}پنل مدیر کل انبارها | انبارینو{% endblock %}
+{% block page_title %}پنل مدیر کل انبارها (HQ){% endblock %}
+{% block page_subtitle %}تحلیل داده کل شبکه، پایش تاریخ انقضاها، عملکرد شعب و نظارت بر SLA ناوگان{% endblock %}
+
+{% block sidebar_title %}منوی مدیر کل انبارها{% endblock %}
+{% block sidebar_nav %}
+<button type="button" class="sidebar-link active" onclick="showRoleTab('tab-hq-overview', this)">
+    <i class="bi bi-pie-chart"></i><span>داشبورد و نمودارها</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-hq-expiry', this)">
+    <i class="bi bi-calendar-x"></i><span>انقضا و تامین مجدد</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-hq-branches', this)">
+    <i class="bi bi-building"></i><span>عملکرد شعب</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-hq-sla', this)">
+    <i class="bi bi-speedometer2"></i><span>پایش SLA ناوگان</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- تب ۱: داشبورد و نمودارها -->
+<div class="role-tab-pane active" id="tab-hq-overview">
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">کل سفارش‌ها</div>
+                    <div class="stat-value">{{ total_orders }}</div>
+                </div>
+                <span class="stat-icon slate"><i class="bi bi-receipt"></i></span>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">تحویل‌شده (Delivered)</div>
+                    <div class="stat-value">{{ delivered_count }}</div>
+                </div>
+                <span class="stat-icon green"><i class="bi bi-check2-circle"></i></span>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">در انتظار رزرو (Pending)</div>
+                    <div class="stat-value">{{ pending_count }}</div>
+                </div>
+                <span class="stat-icon orange"><i class="bi bi-hourglass-split"></i></span>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">مجموع جریمه‌های SLA</div>
+                    <div class="stat-value" style="font-size: 1.15rem;">{{ total_penalty|floatformat:0 }}</div>
+                </div>
+                <span class="stat-icon red"><i class="bi bi-exclamation-octagon"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-bar-chart"></i> توزیع سفارش‌ها بر اساس وضعیت</h2>
+                </div>
+                <div class="p-3" style="height: 280px;">
+                    <canvas id="hqOrdersChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-graph-up-arrow"></i> جریمه‌های SLA به تفکیک پیک</h2>
+                </div>
+                <div class="p-3" style="height: 280px;">
+                    <canvas id="hqSlaChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۲: انقضا و تامین مجدد -->
+<div class="role-tab-pane" id="tab-hq-expiry">
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-calendar-x"></i> بچ‌های نزدیک به انقضا در کل شبکه</h2>
+                    <span class="badge rounded-pill badge-soft-red">{{ expiring_count }} بچ</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean table-hover">
+                        <thead>
+                            <tr>
+                                <th>بچ</th>
+                                <th>کالا</th>
+                                <th>انبار</th>
+                                <th>موجودی آزاد</th>
+                                <th>روز باقی‌مانده</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in expiring %}
+                            <tr>
+                                <td>#{{ b.BatchID }}</td>
+                                <td class="fw-bold">{{ b.ProductName|default:"—" }}</td>
+                                <td>{{ b.WarehouseName|default:"—" }}</td>
+                                <td>{{ b.AvailableQty|default:0 }}</td>
+                                <td>
+                                    <span class="badge rounded-pill badge-soft-red">{{ b.DaysToExpiry }} روز</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">بچ نزدیک به انقضایی وجود ندارد.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-bell"></i> هشدارهای تامین مجدد (Restock)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>جزئیات هشدار</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in restock_alerts %}
+                            <tr>
+                                <td class="fw-bold">#{{ a.AlertID|default:forloop.counter }}</td>
+                                <td class="small">{{ a.Message|default:a }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="2" class="text-center text-muted py-4">هشدار تامین مجددی ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۳: عملکرد شعب -->
+<div class="role-tab-pane" id="tab-hq-branches">
+    <div class="surface-card">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-building"></i> وضعیت سفارش‌ها به تفکیک انبار و نوع مشتری</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-clean table-hover">
+                <thead>
+                    <tr>
+                        <th>انبار / شعبه</th>
+                        <th>نوع مشتری</th>
+                        <th>وضعیت</th>
+                        <th>تعداد سفارش</th>
+                        <th>ارزش کل</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in status_overview %}
+                    <tr>
+                        <td class="fw-bold">{{ s.WarehouseName|default:"—" }}</td>
+                        <td>{{ s.CustomerType|default:"—" }}</td>
+                        <td><span class="badge rounded-pill badge-soft-slate">{{ s.OrderStatus }}</span></td>
+                        <td class="fw-bold">{{ s.OrderCount|default:0 }}</td>
+                        <td>{{ s.TotalOrderValue|default:0|floatformat:0 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">آماری ثبت نشده است.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۴: پایش SLA ناوگان -->
+<div class="role-tab-pane" id="tab-hq-sla">
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-speedometer2"></i> رتبه‌بندی جریمه‌های SLA پیک‌ها</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>نام پیک</th>
+                                <th>نقض‌ها</th>
+                                <th>جریمه کل</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in courier_stats %}
+                            <tr>
+                                <td class="fw-bold">{{ c.CourierName|default:"—" }}</td>
+                                <td>{{ c.BreachCount|default:0 }}</td>
+                                <td class="text-danger fw-bold">{{ c.TotalPenaltyAmount|default:0 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted py-4">آماری ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-clock-history"></i> آخرین لاگ‌های نقض SLA</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>سفارش</th>
+                                <th>پیک</th>
+                                <th>تاخیر (ساعت)</th>
+                                <th>جریمه</th>
+                                <th>شدت</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for l in sla_logs %}
+                            <tr>
+                                <td>#{{ l.OrderID }}</td>
+                                <td>{{ l.CourierName|default:"—" }}</td>
+                                <td>{{ l.DelayHours }}</td>
+                                <td>{{ l.PenaltyAmount }}</td>
+                                <td><span class="badge rounded-pill badge-soft-red">{{ l.Severity }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">لاگی ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    // ۱. نمودار توزیع وضعیت سفارش‌ها
+    const ordersCtx = document.getElementById('hqOrdersChart');
+    if (ordersCtx) {
+        new Chart(ordersCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['تحویل‌شده', 'در انتظار رزرو', 'سایر وضعیت‌ها'],
+                datasets: [{
+                    data: [
+                        {{ delivered_count|default:0 }},
+                        {{ pending_count|default:0 }},
+                        Math.max(0, {{ total_orders|default:0 }} - {{ delivered_count|default:0 }} - {{ pending_count|default:0 }})
+                    ],
+                    backgroundColor: ['#10B981', '#F97316', '#334155'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+    // ۲. نمودار جریمه‌های SLA پیک‌ها
+    const slaCtx = document.getElementById('hqSlaChart');
+    if (slaCtx) {
+        const courierLabels = [{% for c in courier_stats %}'{{ c.CourierName|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+        const courierPenalties = [{% for c in courier_stats %}{{ c.TotalPenaltyAmount|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        new Chart(slaCtx, {
+            type: 'bar',
+            data: {
+                labels: courierLabels,
+                datasets: [{
+                    label: 'مجموع جریمه SLA',
+                    data: courierPenalties,
+                    backgroundColor: '#F97316',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+</script>
+{% endblock %}

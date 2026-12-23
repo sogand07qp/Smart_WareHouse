@@ -158,45 +158,83 @@ def get_restock_alerts(limit=100):
     """)
 
 # ===========================
-# ۶. لاگ‌ها و هشدارهای حسابرسی (Audit - Read Only)
+# ۷. عملیات پیشرفته و هوشمند (پیشنهاد انتقال، کاتالوگ، ضایعات، ثبت سفارش)
 # ===========================
-def get_stock_movements(limit=100):
-    return fetch_all_dicts(f"""
-        SELECT TOP {int(limit)}
-            m.MovementID,
-            m.BatchID,
-            fw.WarehouseName AS FromWarehouse,
-            tw.WarehouseName AS ToWarehouse,
-            m.MovementType,
-            m.Qty,
-            m.RelatedOrderID,
-            m.MovementDate
-        FROM dbo.StockMovements m
-        LEFT JOIN dbo.Warehouses fw ON m.FromWarehouseID = fw.WarehouseID
-        LEFT JOIN dbo.Warehouses tw ON m.ToWarehouseID = tw.WarehouseID
-        ORDER BY m.MovementID DESC
-    """)
+def add_product(sku, product_name):
+    """افزودن کالای جدید به کاتالوگ مرکزی (پنل HQ)."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO dbo.Products (SKU, ProductName) VALUES (%s, %s)",
+            [sku.strip(), product_name.strip()],
+        )
 
 
-def get_sla_breach_logs(limit=100):
-    return fetch_all_dicts(f"""
-        SELECT TOP {int(limit)}
-            l.BreachID,
-            l.OrderID,
-            c.CourierName,
-            l.DelayHours,
-            l.PenaltyAmount,
-            l.Severity,
-            l.LoggedAt
-        FROM dbo.SLABreachLogs l
-        LEFT JOIN dbo.Couriers c ON l.CourierID = c.CourierID
-        ORDER BY l.BreachID DESC
-    """)
+def create_customer_order(customer_name, dest_city, warehouse_id, qty, is_wholesale_role=False):
+    """
+    ثبت سفارش جدید در dbo.Orders با تشخیص هوشمند نوع سفارش (خرد / عمده):
+    - اگر کاربر عمده‌فروش باشد یا تعداد اقلام >= 10 باشد -> Wholesale
+    - در غیر این صورت -> Retail
+    """
+    customer_type = 'Wholesale' if (is_wholesale_role or int(qty) >= 10) else 'Retail'
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO dbo.Orders
+                (CustomerName, DestinationCity, SourceWarehouseID, CustomerType, OrderStatus, RequiredDeliveryDate)
+            VALUES
+                (%s, %s, %s, %s, 'Pending', DATEADD(HOUR, 24, GETDATE()));
+            SELECT SCOPE_IDENTITY();
+        """, [customer_name, dest_city, int(warehouse_id), customer_type])
+        row = cursor.fetchone()
+        new_id = int(row[0]) if row and row[0] is not None else None
+    return new_id, customer_type
 
 
-def get_restock_alerts(limit=100):
-    return fetch_all_dicts(f"""
-        SELECT TOP {int(limit)} *
-        FROM dbo.RestockAlerts
-        ORDER BY 1 DESC
-    """)
+def mark_batch_expired_waste(batch_id):
+    """ثبت ضایعات برای بچ منقضی‌شده و ثبت ردپای آن در StockMovements."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT WarehouseID, AvailableQty FROM dbo.ProductBatches WHERE BatchID = %s",
+            [int(batch_id)],
+        )
+        row = cursor.fetchone()
+        if not row:
+            raise ValueError("بچ موردنظر در دیتابیس پیدا نشد.")
+        wh_id, avail_qty = row[0], int(row[1] or 0)
+        if avail_qty <= 0:
+            raise ValueError("موجودی آزاد این بچ قبلاً صفر شده است.")
+
+        cursor.execute(
+            "UPDATE dbo.ProductBatches SET AvailableQty = 0, PhysicalQty = PhysicalQty - %s WHERE BatchID = %s",
+            [avail_qty, int(batch_id)],
+        )
+        cursor.execute("""
+            INSERT INTO dbo.StockMovements
+                (BatchID, FromWarehouseID, ToWarehouseID, MovementType, Qty, MovementDate)
+            VALUES
+                (%s, %s, NULL, 'Waste', %s, GETDATE())
+        """, [int(batch_id), wh_id, avail_qty])
+    return avail_qty
+
+
+def get_proactive_transfer_suggestions(days_ahead=30):
+    """
+    پیشنهاد هوشمند انتقال پیشگیرانه:
+    بچ‌های نزدیک به انقضا را با انبارهایی که کمترین موجودی را دارند جفت می‌کند.
+    """
+    expiring = get_expiring_batches(days_ahead)
+    warehouses = get_all_warehouses()
+    suggestions = []
+    for b in expiring[:10]:
+        src_name = (b.get('WarehouseName') or '').strip()
+        target = next((w for w in warehouses if (w.get('WarehouseName') or '').strip() != src_name), None)
+        if target:
+            suggestions.append({
+                'BatchID': b.get('BatchID'),
+                'ProductName': b.get('ProductName'),
+                'FromWarehouse': src_name,
+                'ToWarehouse': target.get('WarehouseName'),
+                'DaysToExpiry': b.get('DaysToExpiry'),
+                'Qty': b.get('AvailableQty', 0),
+            })
+    return suggestions
+

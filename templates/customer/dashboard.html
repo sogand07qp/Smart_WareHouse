@@ -1,0 +1,159 @@
+﻿{% extends "base_panel.html" %}
+{% block title %}پنل مشتری | انبارینو{% endblock %}
+{% block page_title %}پنل {{ account_label }}{% endblock %}
+{% block page_subtitle %}خوش آمدید {{ full_name }}! کاتالوگ کالاها و وضعیت سفارش‌های خود را اینجا دنبال کنید{% endblock %}
+
+{% block sidebar_title %}منوی مشتری{% endblock %}
+{% block sidebar_nav %}
+<button type="button" class="sidebar-link active" onclick="showRoleTab('tab-cu-orders', this)">
+    <i class="bi bi-bag-check"></i><span>سفارش‌های من</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-cu-catalog', this)">
+    <i class="bi bi-grid"></i><span>کاتالوگ محصولات</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- تب ۱: سفارش‌های من -->
+<div class="role-tab-pane active" id="tab-cu-orders">
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">نوع حساب کاربری</div>
+                    <div class="stat-value" style="font-size: 1.15rem;">{{ account_label }}</div>
+                </div>
+                <span class="stat-icon orange"><i class="bi bi-{% if is_wholesale %}shop-window{% else %}bag-heart{% endif %}"></i></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">سفارش‌های در جریان</div>
+                    <div class="stat-value">{{ active_count }}</div>
+                </div>
+                <span class="stat-icon slate"><i class="bi bi-truck"></i></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">سفارش‌های تحویل‌شده</div>
+                    <div class="stat-value">{{ delivered_count }}</div>
+                </div>
+                <span class="stat-icon green"><i class="bi bi-check2-circle"></i></span>
+            </div>
+        </div>
+    </div>
+
+        <div class="surface-card mb-4">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-plus-circle"></i> ثبت سفارش جدید (تشخیص هوشمند خرد / عمده)</h2>
+            <span class="badge rounded-pill badge-soft-orange">۱۰ عدد یا بیشتر = خودکار عمده</span>
+        </div>
+        <div class="p-3">
+            <form method="post" class="row g-2 align-items-end">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_order">
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1">شهر مقصد</label>
+                    <input type="text" name="dest_city" class="form-control form-control-sm" placeholder="مثلاً: Qazvin یا Tehran" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1">انبار ارسال‌کننده</label>
+                    <select name="warehouse_id" class="form-select form-select-sm" required>
+                        {% for w in warehouses %}
+                            <option value="{{ w.WarehouseID }}">{{ w.WarehouseCode }} - {{ w.WarehouseName }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold mb-1">تعداد اقلام</label>
+                    <input type="number" name="qty" min="1" value="1" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-orange w-100">ثبت سفارش</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-bag-check"></i> تاریخچه و وضعیت سفارش‌های من</h2>
+            <span class="badge rounded-pill badge-soft-slate">{{ my_orders|length }} سفارش</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-clean table-hover">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>شهر مقصد</th>
+                        <th>انبار ارسال‌کننده</th>
+                        <th>پیک</th>
+                        <th>وضعیت</th>
+                        <th>موعد تحویل</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in my_orders %}
+                    <tr>
+                        <td class="fw-bold">#{{ o.OrderID }}</td>
+                        <td>{{ o.DestinationCity|default:"—" }}</td>
+                        <td>{{ o.WarehouseName|default:"—" }}</td>
+                        <td>{{ o.CourierName|default:"—" }}</td>
+                        <td>
+                            {% if o.OrderStatus == 'Delivered' %}
+                                <span class="badge rounded-pill badge-soft-green">تحویل‌شده</span>
+                            {% elif o.OrderStatus == 'Pending' %}
+                                <span class="badge rounded-pill badge-soft-orange">در انتظار تایید</span>
+                            {% elif o.OrderStatus == 'Reserved' %}
+                                <span class="badge rounded-pill badge-soft-slate">رزروشده در انبار</span>
+                            {% elif o.OrderStatus == 'Shipped' %}
+                                <span class="badge rounded-pill badge-soft-green">در حال ارسال</span>
+                            {% else %}
+                                <span class="badge rounded-pill badge-soft-red">{{ o.OrderStatus }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ o.RequiredDeliveryDate|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">هنوز سفارشی ثبت نکرده‌اید.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۲: کاتالوگ محصولات -->
+<div class="role-tab-pane" id="tab-cu-catalog">
+    <div class="surface-card">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-grid"></i> کاتالوگ محصولات انبارینو</h2>
+            <span class="badge rounded-pill badge-soft-orange">{{ products|length }} کالا</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-clean">
+                <thead>
+                    <tr>
+                        <th>کد SKU</th>
+                        <th>نام محصول</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                    <tr>
+                        <td><code>{{ p.SKU }}</code></td>
+                        <td class="fw-bold">{{ p.ProductName }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="2" class="text-center text-muted py-4">محصولی ثبت نشده است.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

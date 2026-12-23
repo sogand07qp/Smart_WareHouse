@@ -1,0 +1,896 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ورود | انبارینو - سامانه مدیریت هوشمند انبار</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --orange: #F97316;
+            --orange-dark: #EA580C;
+            --orange-soft: #FFF7ED;
+            --slate-dark: #2A3036;
+            --border: #E5E7EB;
+            --ink: #1F2937;
+            --muted: #6B7280;
+        }
+        * { box-sizing: border-box; font-family: 'Vazirmatn', sans-serif; }
+        html, body {
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            margin: 0;
+        }
+        body {
+            background: linear-gradient(135deg, #F3F4F6 0%, #EEF0F3 50%, #F9FAFB 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 16px;
+            color: var(--ink);
+        }
+
+        /* ===== ۱. Splash پیک با اسلاید نرم به بالا ===== */
+        #splashOverlay.splash-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #FDF3E7 0%, #F6DCBC 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transform: translateY(0);
+            transition: transform 0.9s cubic-bezier(0.76, 0, 0.24, 1);
+            will-change: transform;
+        }
+        #splashOverlay.splash-overlay.hide {
+            transform: translateY(-102%);
+            pointer-events: none;
+        }
+        #splashOverlay.splash-overlay.skip {
+            display: none !important;
+        }
+        .splash-stage { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; }
+        .splash-aura {
+            position: absolute; width: 360px; height: 180px; border-radius: 999px;
+            background: radial-gradient(circle, rgba(253, 186, 116, 0.38) 0%, rgba(254, 215, 170, 0.14) 65%, transparent 100%);
+            transform: scale(0.5); opacity: 0;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+            z-index: 1;
+        }
+        .splash-aura.show { transform: scale(1); opacity: 1; }
+        .splash-row { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 20px; }
+        .courier-mover { transform: translateX(-115vw); will-change: transform; }
+        .courier-mover.enter { animation: courierRideIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .courier-mover.idle .courier-svg { animation: engineIdle 0.32s ease-in-out infinite alternate; }
+        @keyframes courierRideIn {
+            0%   { transform: translateX(-115vw) rotate(-3deg); }
+            78%  { transform: translateX(12px) rotate(1.5deg); }
+            100% { transform: translateX(0) rotate(0deg); }
+        }
+        @keyframes engineIdle { from { transform: translateY(0px); } to { transform: translateY(-2.5px); } }
+        .splash-brand-box {
+            text-align: right; opacity: 0; transform: translateX(18px);
+            transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .splash-brand-box.show { opacity: 1; transform: translateX(0); }
+        .splash-brand-name { font-size: 2.9rem; font-weight: 800; color: #292524; margin: 0; line-height: 1.05; }
+        .splash-brand-name .brand-dot { color: #F97316; }
+        .splash-brand-sub { font-size: 1rem; color: #78716C; margin: 6px 0 0; }
+
+        /* ===== ۲. کارت اصلی لاگین ===== */
+        .auth-shell {
+            width: 100%;
+            max-width: 1060px;
+            height: 100%;
+            max-height: calc(100dvh - 24px);
+            background: #FFFFFF;
+            border-radius: 26px;
+            border: 1px solid rgba(229, 231, 235, 0.95);
+            box-shadow: 0 24px 60px -24px rgba(31, 41, 55, 0.18);
+            display: grid;
+            grid-template-columns: 0.98fr 1.02fr;
+            overflow: hidden;
+            padding: 10px;
+            gap: 12px;
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+        }
+        body.splash-active .auth-shell { transform: translateY(30px) scale(0.975); opacity: 0.7; }
+
+        .form-pane {
+            padding: 20px 28px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+            min-height: 0;
+        }
+        .form-brand-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .brand-icon-soft {
+            width: 38px; height: 38px; border-radius: 12px; background: #F1F5F9; border: 1px solid #E2E8F0;
+            display: inline-flex; align-items: center; justify-content: center; color: #475569;
+        }
+        .brand-wordmark { font-size: 1.4rem; font-weight: 800; color: var(--ink); }
+        .brand-wordmark span { color: var(--orange); }
+        .auth-title { font-size: 1.18rem; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+        .auth-subtitle { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; line-height: 1.6; }
+
+        .field-label { font-size: 0.78rem; font-weight: 600; color: #374151; margin-bottom: 4px; display: block; }
+        .input-clean {
+            background: #F9FAFB; border: 1.5px solid var(--border); border-radius: 12px;
+            padding: 0 12px; height: 42px; display: flex; align-items: center; gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .input-clean:focus-within {
+            background: #FFFFFF; border-color: var(--orange);
+            box-shadow: 0 0 0 3.5px rgba(249, 115, 22, 0.12);
+        }
+        .input-clean.is-invalid-field { border-color: #DC2626 !important; background: #FEF2F2 !important; }
+        .input-clean i { color: #9CA3AF; font-size: 0.98rem; flex-shrink: 0; }
+        .input-clean:focus-within i { color: var(--orange); }
+        .input-clean input {
+            border: none; background: transparent; width: 100%; outline: none; font-size: 0.88rem; color: var(--ink);
+        }
+        .eye-btn {
+            border: none; background: transparent; color: #6B7280; padding: 0 2px;
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem;
+        }
+        .eye-btn:hover { color: var(--orange-dark); }
+        .field-error { color: #DC2626; font-size: 0.71rem; margin-top: 3px; min-height: 15px; line-height: 1.35; }
+
+        .remember-row {
+            display: flex; align-items: center; justify-content: space-between;
+            margin: 6px 0 10px; font-size: 0.8rem; color: #374151;
+        }
+        .remember-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+        .remember-check input[type="checkbox"] { accent-color: var(--orange); width: 15px; height: 15px; cursor: pointer; }
+
+        .btn-primary-orange {
+            background: var(--orange); color: #FFFFFF; border: none; border-radius: 12px; height: 43px;
+            font-weight: 700; font-size: 0.92rem; width: 100%;
+            transition: background 0.2s, transform 0.15s;
+            box-shadow: 0 8px 20px -6px rgba(249, 115, 22, 0.42);
+        }
+        .btn-primary-orange:hover { background: var(--orange-dark); color: #FFFFFF; transform: translateY(-1px); }
+
+        .divider-or { display: flex; align-items: center; gap: 10px; color: #9CA3AF; font-size: 0.74rem; margin: 10px 0 9px; }
+        .divider-or::before, .divider-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+        .btn-google {
+            width: 100%; height: 41px; border-radius: 12px; border: 1.5px solid var(--border);
+            background: #FFFFFF; color: #1F2937; font-weight: 600; font-size: 0.86rem;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            text-decoration: none; transition: all 0.18s ease;
+        }
+        .btn-google:hover { background: #F9FAFB; border-color: #D1D5DB; color: #111827; }
+
+        .account-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .account-type-card {
+            border: 1.5px solid var(--border); background: #F9FAFB; border-radius: 13px;
+            padding: 10px 12px; cursor: pointer; text-align: right; transition: all 0.18s ease;
+            display: flex; flex-direction: column; gap: 2px;
+        }
+        .account-type-card.active {
+            border-color: var(--orange); background: var(--orange-soft);
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+        }
+        .account-type-head { display: flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 700; color: var(--ink); }
+        .account-type-head i { color: var(--orange-dark); font-size: 0.98rem; }
+        .account-type-desc { font-size: 0.7rem; color: var(--muted); }
+
+        .demo-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+        .role-chip {
+            border: 1px solid var(--border); background: #F9FAFB; color: #374151; border-radius: 9px;
+            padding: 4px 9px; font-size: 0.74rem; font-weight: 500; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .role-chip:hover { background: var(--orange-soft); color: var(--orange-dark); border-color: #FDBA74; }
+        .view-panel.hidden-panel { display: none; }
+
+        /* ستون چپ: بنر طوسی-نارنجی */
+        .brand-pane {
+            background: #2A3036; border-radius: 20px; color: #FFFFFF; padding: 26px 24px;
+            position: relative; display: flex; flex-direction: column; justify-content: space-between;
+            overflow: hidden; height: 100%; min-height: 0;
+        }
+        .brand-bg-faded {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; object-position: center bottom; opacity: 0.82; pointer-events: none; z-index: 1;
+        }
+        .brand-pane::after {
+            content: ""; position: absolute; inset: 0;
+            background: linear-gradient(180deg, rgba(42, 48, 54, 0.56) 0%, rgba(42, 48, 54, 0.42) 52%, rgba(20, 24, 28, 0.74) 100%);
+            z-index: 1; pointer-events: none;
+        }
+        .brand-content {
+            position: relative; z-index: 2; display: flex; flex-direction: column;
+            justify-content: space-between; height: 100%; gap: 16px; text-align: right;
+        }
+        .brand-pill {
+            display: inline-flex; align-items: center; gap: 6px; background: rgba(31, 41, 55, 0.62);
+            border: 1px solid rgba(253, 186, 116, 0.32); backdrop-filter: blur(6px);
+            padding: 5px 13px; border-radius: 999px; font-size: 0.76rem; color: #FED7AA;
+        }
+        .brand-title { font-size: 1.28rem; font-weight: 800; line-height: 1.42; margin-bottom: 8px; color: #FFFFFF; }
+        .brand-desc { font-size: 0.81rem; line-height: 1.72; color: rgba(255, 255, 255, 0.9); margin: 0; }
+        .brand-features-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; width: 100%; margin-top: auto; }
+        .brand-card-item {
+            display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 13px;
+            background: rgba(31, 41, 55, 0.72); border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(8px); color: #F9FAFB; min-width: 0;
+        }
+        .brand-card-item i {
+            background: rgba(249, 115, 22, 0.22); color: #FB923C; width: 25px; height: 25px;
+            border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.88rem; flex-shrink: 0; margin-top: 2px;
+        }
+        .brand-card-title { font-size: 0.74rem; font-weight: 700; line-height: 1.3; color: #FFFFFF; margin-bottom: 2px; }
+        .brand-card-sub { font-size: 0.65rem; line-height: 1.4; color: rgba(243, 244, 246, 0.84); }
+
+        /* OTP */
+        .otp-grid { display: flex; justify-content: center; gap: 8px; direction: ltr; margin: 18px 0; }
+        .otp-box {
+            width: 44px; height: 50px; border-radius: 12px; border: 1.5px solid var(--border); background: #F9FAFB;
+            text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--ink); outline: none;
+            transition: all 0.2s;
+        }
+        .otp-box:focus { border-color: var(--orange); background: #FFFFFF; box-shadow: 0 0 0 3.5px rgba(249, 115, 22, 0.14); }
+        .otp-box.error { border-color: #ef4444; animation: shake 0.4s ease; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+        @media (max-width: 900px) {
+            html, body { height: auto; max-height: none; overflow-y: auto; }
+            .auth-shell { grid-template-columns: 1fr; max-width: 500px; height: auto; max-height: none; }
+            .form-pane { overflow-y: visible; }
+            .brand-pane { min-height: 360px; height: auto; }
+            .brand-features-strip { grid-template-columns: 1fr; }
+            .splash-row { flex-direction: column; gap: 12px; }
+            .splash-brand-box { text-align: center; }
+        }
+            /* ===== رفت‌وآمد پیک (ورود از چپ، مکث، خروج به راست) ===== */
+        .courier-mover.exit {
+            animation: courierRideOut 0.85s cubic-bezier(0.55, 0, 0.85, 0.45) forwards !important;
+        }
+        @keyframes courierRideOut {
+            0%   { transform: translateX(0) rotate(0deg); }
+            100% { transform: translateX(115vw) rotate(2.5deg); }
+        }
+
+        /* ===== انیمیشن ۶ گلبرگ/مکعب چرخان OTP ===== */
+        .petal-loader {
+            width: 84px;
+            height: 84px;
+            margin: 18px auto;
+            position: relative;
+            display: none;
+            animation: spinPetals 0.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        .petal-loader.active { display: block; }
+        .petal {
+            position: absolute;
+            width: 14px;
+            height: 24px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #F97316, #FB923C);
+            top: 8px;
+            left: 35px;
+            transform-origin: 7px 34px;
+        }
+        .petal:nth-child(1) { transform: rotate(0deg); }
+        .petal:nth-child(2) { transform: rotate(60deg); }
+        .petal:nth-child(3) { transform: rotate(120deg); }
+        .petal:nth-child(4) { transform: rotate(180deg); }
+        .petal:nth-child(5) { transform: rotate(240deg); }
+        .petal:nth-child(6) { transform: rotate(300deg); }
+        @keyframes spinPetals {
+            from { transform: rotate(0deg) scale(0.92); }
+            to   { transform: rotate(360deg) scale(1); }
+        }
+        .otp-success-badge {
+            display: none;
+            width: 74px;
+            height: 74px;
+            margin: 18px auto;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #F97316, #EA580C);
+            color: #FFFFFF;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.1rem;
+            box-shadow: 0 14px 30px -10px rgba(234, 88, 12, 0.45);
+        }
+        .otp-success-badge.active { display: flex; }
+        .otp-box.error {
+            border-color: #DC2626 !important;
+            background: #FEF2F2 !important;
+            animation: otpVibrate 0.36s ease;
+        }
+        @keyframes otpVibrate {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+            /* ===== موشن‌های نارنجی پس‌زمینه + خروج یک‌جای موتور، هاله و لوگو ===== */
+        #splashOverlay .splash-bg-orbs {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .splash-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(42px);
+            opacity: 0.42;
+            animation: floatOrb 7s ease-in-out infinite alternate;
+        }
+        .splash-orb.o1 {
+            width: 320px; height: 320px;
+            background: radial-gradient(circle, #FDBA74 0%, #F97316 100%);
+            top: -80px; right: -60px;
+        }
+        .splash-orb.o2 {
+            width: 260px; height: 260px;
+            background: radial-gradient(circle, #FED7AA 0%, #FB923C 100%);
+            bottom: -70px; left: -40px;
+            animation-delay: 1.5s;
+        }
+        .splash-orb.o3 {
+            width: 190px; height: 190px;
+            background: radial-gradient(circle, #FFEDD5 0%, #EA580C 100%);
+            top: 42%; left: 18%;
+            opacity: 0.25;
+            animation-delay: 0.8s;
+        }
+        @keyframes floatOrb {
+            from { transform: translate(0, 0) scale(1); }
+            to   { transform: translate(24px, -22px) scale(1.08); }
+        }
+        .splash-stage.exit-all {
+            animation: stageRideOutAll 0.85s cubic-bezier(0.55, 0, 0.85, 0.45) forwards !important;
+        }
+        @keyframes stageRideOutAll {
+            0%   { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(115vw); opacity: 0.15; }
+        }
+        .splash-scroll-hint {
+            position: absolute;
+            bottom: 34px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: #78350F;
+            font-size: 0.85rem;
+            font-weight: 600;
+            opacity: 0;
+            cursor: pointer;
+            transition: opacity 0.5s ease;
+            user-select: none;
+        }
+        .splash-scroll-hint.show { opacity: 0.9; }
+        .splash-scroll-hint i {
+            font-size: 1.25rem;
+            color: #EA580C;
+            animation: bounceHint 1.2s ease-in-out infinite;
+        }
+        @keyframes bounceHint {
+            0%, 100% { transform: translateY(0); }
+            50%      { transform: translateY(7px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="splash-overlay" id="splashOverlay">
+    <div class="splash-stage">
+        <div class="splash-aura" id="splashAura"></div>
+        <div class="splash-row">
+            <div class="courier-mover" id="courierTrack">
+                <svg class="courier-svg" width="190" height="158" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="112" cy="158" rx="68" ry="8" fill="#EA580C" opacity="0.16"/>
+                    <circle cx="68" cy="136" r="18" fill="#292524"/><circle cx="68" cy="136" r="9" fill="#FED7AA"/><circle cx="68" cy="136" r="4" fill="#EA580C"/>
+                    <circle cx="158" cy="136" r="18" fill="#292524"/><circle cx="158" cy="136" r="9" fill="#FED7AA"/><circle cx="158" cy="136" r="4" fill="#EA580C"/>
+                    <path d="M52 126C52 108 68 98 88 98H116L134 128H146C150 108 164 102 174 114L178 128H142L130 136H64L52 126Z" fill="#F97316"/>
+                    <path d="M138 74L154 122H142L128 78L138 74Z" fill="#EA580C"/>
+                    <path d="M132 72H148C152 72 155 75 155 79C155 83 152 86 148 86H136L132 72Z" fill="#C2410C"/>
+                    <ellipse cx="155" cy="79" rx="3.5" ry="6" fill="#FEF08A"/>
+                    <path d="M74 95C74 90 80 87 90 87H112C116 87 119 91 118 96H74V95Z" fill="#44403C"/>
+                    <rect x="26" y="62" width="48" height="38" rx="8" fill="#EA580C"/>
+                    <rect x="24" y="58" width="52" height="10" rx="4" fill="#C2410C"/>
+                    <rect x="38" y="76" width="24" height="5" rx="2.5" fill="#FED7AA" opacity="0.9"/>
+                    <path d="M98 94L118 102L116 128" stroke="#44403C" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M94 90L104 58L124 72L136 76" stroke="#FB923C" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M104 60L122 76L134 77" stroke="#F97316" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="109" cy="40" r="14" fill="#FDE68A"/>
+                    <path d="M95 38C95 27 104 20 115 22C122 23 126 29 126 36H95V38Z" fill="#EA580C"/>
+                    <path d="M116 33H130C131 35 130 37 126 37H116V33Z" fill="#C2410C"/>
+                </svg>
+            </div>
+            <div class="splash-brand-box" id="splashBrandBox">
+                <h1 class="splash-brand-name">انبارینو<span class="brand-dot">.</span></h1>
+                <p class="splash-brand-sub">سامانه مدیریت هوشمند انبار</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="auth-shell">
+    <div class="form-pane">
+        <div class="form-brand-top">
+            <span class="brand-icon-soft">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2.5L16 4.8V9.2L12 11.5L8 9.2V4.8L12 2.5Z"/>
+                    <path d="M8 4.8L12 7.1L16 4.8M12 7.1V11.5"/>
+                    <path d="M16 9.8L20 12.1V16.5L16 18.8L12 16.5V12.1L16 9.8Z"/>
+                    <path d="M8 9.8L12 12.1V16.5L8 18.8L4 16.5V12.1L8 9.8Z"/>
+                </svg>
+            </span>
+            <div class="brand-wordmark">انبارینو<span>.</span></div>
+        </div>
+
+        <h1 class="auth-title" id="headerTitle">ورود به حساب کاربری</h1>
+        <p class="auth-subtitle" id="headerSub">سلام! لطفاً نام کاربری و رمز عبور خود را وارد کنید</p>
+
+        <!-- فرم ورود -->
+        <div class="view-panel {% if active_panel == 'register' or active_panel == 'otp' %}hidden-panel{% endif %}" id="loginPanel">
+            {% if login_errors %}
+                {% for err in login_errors %}
+                    <div class="alert alert-danger border-0 py-2 px-3 small rounded-3 mb-2">{{ err }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" autocomplete="off">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="login">
+
+                <div class="mb-2">
+                    <label class="field-label" for="loginUser">نام کاربری</label>
+                    <div class="input-clean">
+                        <i class="bi bi-person"></i>
+                        <input type="text" id="loginUser" name="username" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
+                    </div>
+                </div>
+
+                <div class="mb-1">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="field-label mb-0" for="loginPass">رمز عبور</label>
+                        <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" style="color: var(--orange-dark); font-size: 0.77rem;" onclick="switchPanel('otp')">
+                            فراموشی رمز عبور؟
+                        </button>
+                    </div>
+                    <div class="input-clean">
+                        <i class="bi bi-lock"></i>
+                        <input type="password" id="loginPass" name="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" required>
+                        <button type="button" class="eye-btn" onclick="togglePassword('loginPass', this)" aria-label="نمایش رمز عبور">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="remember-row">
+                    <label class="remember-check">
+                        <input type="checkbox" name="remember_me" id="rememberMe">
+                        <span>مرا به خاطر بسپار</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary-orange">ورود به انبارینو</button>
+            </form>
+
+            <div class="divider-or">یا</div>
+            <a href="#google-login" class="btn-google">
+                <svg width="17" height="17" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.54-1.14 2.85-2.4 3.72v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.21z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                </svg>
+                <span>ورود با حساب کاربری گوگل</span>
+            </a>
+
+            <div class="demo-box">
+                <div class="text-muted small mb-2 d-flex justify-content-between align-items-center" style="font-size: 0.76rem;">
+                    <span>ورود سریع با نقش‌های دمو</span>
+                    <code>Pass@1234</code>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="role-chip" onclick="fillDemo('superadmin')"><i class="bi bi-shield-lock"></i> ادمین کل</span>
+                    <span class="role-chip" onclick="fillDemo('hqmanager')"><i class="bi bi-building"></i> مدیر کل</span>
+                    <span class="role-chip" onclick="fillDemo('branchmgr')"><i class="bi bi-shop"></i> مدیر شعبه</span>
+                    <span class="role-chip" onclick="fillDemo('courier1')"><i class="bi bi-truck"></i> پیک</span>
+                    <span class="role-chip" onclick="fillDemo('customer1')"><i class="bi bi-bag-heart"></i> مشتری</span>
+                </div>
+            </div>
+
+            <div class="text-center small mt-3" style="color: var(--muted);">
+                هنوز حساب کاربری ندارید؟
+                <button type="button" class="btn btn-link btn-sm fw-bold text-decoration-none p-0" style="color: var(--orange-dark);" onclick="switchPanel('register')">ثبت‌نام</button>
+            </div>
+        </div>
+
+        <!-- فرم ثبت‌نام -->
+        <div class="view-panel {% if active_panel != 'register' %}hidden-panel{% endif %}" id="registerPanel">
+
+            <form method="post" id="registerForm" autocomplete="off" novalidate onsubmit="return validateRegisterForm(event)">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="register">
+                <input type="hidden" name="account_type" id="accountTypeInput" value="retail">
+
+                <label class="field-label">نوع حساب کاربری را انتخاب کنید</label>
+                <div class="account-type-grid">
+                    <button type="button" class="account-type-card active" id="typeRetail" onclick="selectAccountType('retail')">
+                        <span class="account-type-head"><i class="bi bi-bag"></i> مشتری عادی</span>
+                        <span class="account-type-desc">خرید خرد و شخصی</span>
+                    </button>
+                    <button type="button" class="account-type-card" id="typeWholesale" onclick="selectAccountType('wholesale')">
+                        <span class="account-type-head"><i class="bi bi-shop-window"></i> خرید عمده</span>
+                        <span class="account-type-desc">مغازه‌دار، فروشگاه و سازمان</span>
+                    </button>
+                </div>
+
+                <div class="mb-2">
+                    <label class="field-label" for="regFullName">نام و نام خانوادگی</label>
+                    <div class="input-clean" id="regFullNameWrap">
+                        <i class="bi bi-person"></i>
+                        <input type="text" id="regFullName" name="full_name" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" oninput="validateFullName(true)">
+                    </div>
+                    <div class="field-error" id="regFullNameError"></div>
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="field-label" for="regPhone">شماره تماس</label>
+                        <div class="input-clean" id="regPhoneWrap">
+                            <i class="bi bi-telephone"></i>
+                            <input type="tel" id="regPhone" name="phone" inputmode="numeric" maxlength="11" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" oninput="sanitizeAndValidatePhone(true)">
+                        </div>
+                        <div class="field-error" id="regPhoneError"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="field-label" for="regPass">رمز عبور</label>
+                        <div class="input-clean" id="regPassWrap">
+                            <i class="bi bi-key"></i>
+                            <input type="password" id="regPass" name="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" oninput="validatePassword(true)">
+                            <button type="button" class="eye-btn" onclick="togglePassword('regPass', this)" aria-label="نمایش رمز عبور">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div class="field-error" id="regPassError"></div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary-orange">ثبت‌نام و تایید پیامکی</button>
+            </form>
+
+            <div class="divider-or">یا</div>
+            <a href="#google-login" class="btn-google">
+                <svg width="17" height="17" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.54-1.14 2.85-2.4 3.72v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.21z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                </svg>
+                <span>ادامه با حساب گوگل</span>
+            </a>
+
+            <div class="text-center small mt-3" style="color: var(--muted);">
+                قبلاً ثبت‌نام کرده‌اید؟
+                <button type="button" class="btn btn-link btn-sm fw-bold text-decoration-none p-0" style="color: var(--orange-dark);" onclick="switchPanel('login')">ورود به حساب</button>
+            </div>
+        </div>
+
+        <!-- فرم تایید پیامکی (متصل به POST verify_otp در views.py) -->
+                        <div class="view-panel {% if active_panel != 'otp' %}hidden-panel{% endif %} text-center" id="otpPanel">
+            <form method="post" id="otpForm" onsubmit="return false;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="verify_otp">
+                <input type="hidden" name="otp_code" id="otpHiddenInput">
+
+                <div class="otp-grid" id="otpGrid">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box" inputmode="numeric">
+                </div>
+
+                <div class="petal-loader" id="petalLoader">
+                    <div class="petal"></div><div class="petal"></div><div class="petal"></div>
+                    <div class="petal"></div><div class="petal"></div><div class="petal"></div>
+                </div>
+                <div class="otp-success-badge" id="otpSuccessBadge"><i class="bi bi-check-lg"></i></div>
+            </form>
+
+            <button type="button" class="btn btn-outline-secondary btn-sm mt-3 rounded-pill px-4" onclick="switchPanel('register')">بازگشت</button>
+        </div>
+    </div>
+
+    <div class="brand-pane">
+        <img src="{% static 'images/hero_warehouse.png' %}" class="brand-bg-faded" alt="انبارینو">
+        <div class="brand-content">
+            <div>
+                <span class="brand-pill mb-3"><i class="bi bi-cpu"></i> SmartWarehouseDB • نسخه هوشمند</span>
+                <h2 class="brand-title">مدیریت هوشمند انبار، سفارش و ناوگان پیک</h2>
+                <p class="brand-desc">پایش لحظه‌ای موجودی، اولویت‌بندی تاریخ انقضا با الگوریتم FEFO، رهگیری ناوگان و محاسبه خودکار جریمه‌های SLA در کل شبکه.</p>
+            </div>
+            <div class="brand-features-strip">
+                <div class="brand-card-item">
+                    <i class="bi bi-boxes"></i>
+                    <div><div class="brand-card-title">داشبورد مجزا</div><div class="brand-card-sub">مدیر کل، شعبه، پیک، ادمین و مشتری</div></div>
+                </div>
+                <div class="brand-card-item">
+                    <i class="bi bi-lightning-charge"></i>
+                    <div><div class="brand-card-title">خروج سریع FEFO</div><div class="brand-card-sub">رزرو هوشمند و اولویت انقضا</div></div>
+                </div>
+                <div class="brand-card-item">
+                    <i class="bi bi-shield-check"></i>
+                    <div><div class="brand-card-title">لاگ و SLA</div><div class="brand-card-sub">ثبت فقط‌خواندنی و پایش جریمه‌ها</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+        // ۱. Splash پیک: ورود از چپ -> مکث کنار لوگو -> خروج یک‌جای موتور+هاله+لوگو با اسکرول کاربر
+    (function initSplashOnce() {
+        const overlay = document.getElementById('splashOverlay');
+        if (!overlay) return;
+
+        const navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        const navType = navEntry ? navEntry.type : 'navigate';
+        const alreadyShown = sessionStorage.getItem('anbarino_splash_shown') === '1';
+
+        if (alreadyShown && navType !== 'reload') {
+            overlay.classList.add('skip');
+            overlay.style.display = 'none';
+            return;
+        }
+
+        sessionStorage.setItem('anbarino_splash_shown', '1');
+        document.body.classList.add('splash-active');
+
+        const track = document.getElementById('courierTrack');
+        const aura = document.getElementById('splashAura');
+        const brand = document.getElementById('splashBrandBox');
+        const stage = overlay.querySelector('.splash-stage');
+        const hint = document.getElementById('splashScrollHint');
+        let dismissed = false;
+        let touchStartY = 0;
+
+        function dismissSplash() {
+            if (dismissed) return;
+            dismissed = true;
+            if (hint) hint.classList.remove('show');
+            if (track) track.classList.remove('idle');
+            if (stage) stage.classList.add('exit-all');
+
+            setTimeout(() => {
+                overlay.classList.add('hide');
+                document.body.classList.remove('splash-active');
+                setTimeout(() => { overlay.style.display = 'none'; }, 700);
+            }, 420);
+
+            window.removeEventListener('wheel', onWheel);
+            window.removeEventListener('touchstart', onTouchStart);
+            window.removeEventListener('touchmove', onTouchMove);
+            window.removeEventListener('keydown', onKeyDown);
+        }
+
+        function onWheel(e) {
+            if (e.deltaY > 0) dismissSplash();
+        }
+        function onTouchStart(e) {
+            touchStartY = e.touches[0].clientY;
+        }
+        function onTouchMove(e) {
+            if (touchStartY - e.touches[0].clientY > 25) dismissSplash();
+        }
+        function onKeyDown(e) {
+            if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') {
+                dismissSplash();
+            }
+        }
+
+        window.addEventListener('load', () => {
+            if (track) {
+                requestAnimationFrame(() => track.classList.add('enter'));
+                setTimeout(() => {
+                    track.classList.add('idle');
+                    if (aura) aura.classList.add('show');
+                    if (brand) brand.classList.add('show');
+                    if (hint) hint.classList.add('show');
+                }, 850);
+            }
+            window.addEventListener('wheel', onWheel, { passive: true });
+            window.addEventListener('touchstart', onTouchStart, { passive: true });
+            window.addEventListener('touchmove', onTouchMove, { passive: true });
+            window.addEventListener('keydown', onKeyDown);
+            if (hint) hint.addEventListener('click', dismissSplash);
+        });
+    })();
+
+    // ۲. جابه‌جایی پنل‌ها و پاک کردن خطاهای قبلی
+    function switchPanel(target) {
+        const title = document.getElementById('headerTitle');
+        const sub = document.getElementById('headerSub');
+
+        document.querySelectorAll('.field-error').forEach(el => { el.textContent = ''; });
+        document.querySelectorAll('.input-clean.is-invalid-field').forEach(el => { el.classList.remove('is-invalid-field'); });
+
+        document.getElementById('loginPanel').classList.add('hidden-panel');
+        document.getElementById('registerPanel').classList.add('hidden-panel');
+        document.getElementById('otpPanel').classList.add('hidden-panel');
+
+        if (target === 'register') {
+            title.textContent = 'ایجاد حساب کاربری جدید';
+            sub.textContent = 'نوع خرید خود را انتخاب کرده و اطلاعات را وارد کنید';
+            document.getElementById('registerPanel').classList.remove('hidden-panel');
+        } else if (target === 'otp') {
+            title.textContent = 'تایید پیامکی';
+            sub.textContent = 'کد ۶ رقمی ارسال‌شده به شماره همراه خود را وارد کنید';
+            document.getElementById('otpPanel').classList.remove('hidden-panel');
+            const firstOtp = document.querySelector('.otp-box');
+            if (firstOtp) setTimeout(() => firstOtp.focus(), 100);
+        } else {
+            title.textContent = 'ورود به حساب کاربری';
+            sub.textContent = 'سلام! لطفاً نام کاربری و رمز عبور خود را وارد کنید';
+            document.getElementById('loginPanel').classList.remove('hidden-panel');
+        }
+    }
+
+    function fillDemo(username) {
+        const u = document.getElementById('loginUser');
+        const p = document.getElementById('loginPass');
+        if (!u || !p) return;
+        u.removeAttribute('readonly');
+        p.removeAttribute('readonly');
+        u.value = username;
+        p.value = 'Pass@1234';
+    }
+
+    function selectAccountType(type) {
+        const isWholesale = type === 'wholesale';
+        const input = document.getElementById('accountTypeInput');
+        if (input) input.value = type;
+        document.getElementById('typeRetail')?.classList.toggle('active', !isWholesale);
+        document.getElementById('typeWholesale')?.classList.toggle('active', isWholesale);
+    }
+
+    function togglePassword(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const icon = btn ? btn.querySelector('i') : null;
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        if (icon) icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
+
+    function setFieldState(wrapId, errorId, message) {
+        const wrap = document.getElementById(wrapId);
+        const err = document.getElementById(errorId);
+        if (wrap) wrap.classList.toggle('is-invalid-field', Boolean(message));
+        if (err) err.textContent = message || '';
+        return !message;
+    }
+
+    function validateFullName(live) {
+        const val = document.getElementById('regFullName')?.value || '';
+        if (!val.trim()) return setFieldState('regFullNameWrap', 'regFullNameError', live ? '' : 'نام و نام خانوادگی الزامی است.');
+        if (!/^[\u0600-\u06FF\s]+$/.test(val)) return setFieldState('regFullNameWrap', 'regFullNameError', 'فقط حروف الفبای فارسی مجاز است.');
+        if (val.trim().split(/\s+/).length < 2) return setFieldState('regFullNameWrap', 'regFullNameError', live ? '' : 'نام و نام خانوادگی را کامل وارد کنید.');
+        return setFieldState('regFullNameWrap', 'regFullNameError', '');
+    }
+
+    function sanitizeAndValidatePhone(live) {
+        const input = document.getElementById('regPhone');
+        if (!input) return true;
+        const raw = input.value;
+        const digits = raw.replace(/[^0-9]/g, '');
+        if (raw !== digits) {
+            input.value = digits;
+            return setFieldState('regPhoneWrap', 'regPhoneError', 'فقط وارد کردن عدد مجاز است.');
+        }
+        if (digits.length > 11) {
+            input.value = digits.slice(0, 11);
+            return setFieldState('regPhoneWrap', 'regPhoneError', 'شماره تماس نباید بیشتر از ۱۱ رقم باشد.');
+        }
+        if (!digits) return setFieldState('regPhoneWrap', 'regPhoneError', live ? '' : 'شماره تماس الزامی است.');
+        if (digits.length < 11 || !digits.startsWith('09')) {
+            return setFieldState('regPhoneWrap', 'regPhoneError', live ? '' : 'فرمت شماره تماس باید ۱۱ رقم و با 09 شروع شود.');
+        }
+        return setFieldState('regPhoneWrap', 'regPhoneError', '');
+    }
+
+    function validatePassword(live) {
+        const val = document.getElementById('regPass')?.value || '';
+        if (!val) return setFieldState('regPassWrap', 'regPassError', live ? '' : 'رمز عبور الزامی است.');
+        if (!/^[A-Za-z0-9]+$/.test(val)) return setFieldState('regPassWrap', 'regPassError', 'فقط حروف انگلیسی و عدد مجاز است.');
+        if (val.length < 6 || !/[A-Za-z]/.test(val) || !/[0-9]/.test(val)) {
+            return setFieldState('regPassWrap', 'regPassError', live ? '' : 'حداقل ۶ کاراکتر شامل حروف انگلیسی و عدد لازم است.');
+        }
+        return setFieldState('regPassWrap', 'regPassError', '');
+    }
+
+    function validateRegisterForm(event) {
+        const ok1 = validateFullName(false);
+        const ok2 = sanitizeAndValidatePhone(false);
+        const ok3 = validatePassword(false);
+        if (!ok1 || !ok2 || !ok3) {
+            event.preventDefault();
+            return false;
+        }
+        return true;
+    }
+
+    // ۳. تایید چرخان ۶ رقمی OTP (کد: 123456)
+    const otpBoxes = Array.from(document.querySelectorAll('.otp-box'));
+    const otpHidden = document.getElementById('otpHiddenInput');
+    const otpGrid = document.getElementById('otpGrid');
+    const petalLoader = document.getElementById('petalLoader');
+    const otpSuccessBadge = document.getElementById('otpSuccessBadge');
+    const otpForm = document.getElementById('otpForm');
+
+    function triggerOtpCheck(code) {
+        if (!otpGrid || !petalLoader || !otpSuccessBadge) return;
+        otpGrid.style.display = 'none';
+        petalLoader.classList.add('active');
+
+        setTimeout(() => {
+            petalLoader.classList.remove('active');
+            if (code === '123456') {
+                otpSuccessBadge.classList.add('active');
+                if (otpHidden) otpHidden.value = code;
+                setTimeout(() => {
+                    if (otpForm) otpForm.submit();
+                }, 550);
+            } else {
+                otpGrid.style.display = 'flex';
+                otpBoxes.forEach(b => {
+                    b.value = '';
+                    b.classList.add('error');
+                    setTimeout(() => b.classList.remove('error'), 420);
+                });
+                if (otpBoxes[0]) otpBoxes[0].focus();
+            }
+        }, 780);
+    }
+
+    otpBoxes.forEach((box, idx) => {
+        box.addEventListener('input', () => {
+            box.value = box.value.replace(/[^0-9]/g, '');
+            if (box.value && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
+            const code = otpBoxes.map(b => b.value).join('');
+            if (otpHidden) otpHidden.value = code;
+            if (code.length === 6) triggerOtpCheck(code);
+        });
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !box.value && idx > 0) otpBoxes[idx - 1].focus();
+        });
+    });
+
+    {% if active_panel == 'register' %}
+        switchPanel('register');
+    {% elif active_panel == 'otp' %}
+        switchPanel('otp');
+    {% endif %}
+</script>
+</body>
+</html>
+
+
+
+
+
+

@@ -1,0 +1,265 @@
+﻿{% extends "base_panel.html" %}
+{% block title %}پنل مدیر شعبه | انبارینو{% endblock %}
+{% block page_title %}پنل مدیر شعبه و عملیات انبار (FEFO){% endblock %}
+{% block page_subtitle %}رزرو هوشمند سفارش‌ها بر اساس نزدیک‌ترین تاریخ انقضا، انتقال بین‌انباری و پایش هشدارهای شعبه{% endblock %}
+
+{% block sidebar_title %}منوی مدیر شعبه{% endblock %}
+{% block sidebar_nav %}
+<button type="button" class="sidebar-link active" onclick="showRoleTab('tab-br-overview', this)">
+    <i class="bi bi-speedometer2"></i><span>نمای کلی شعبه</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-br-orders', this)">
+    <i class="bi bi-list-check"></i><span>سفارش‌ها و برداشت FEFO</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-br-transfer', this)">
+    <i class="bi bi-arrow-left-right"></i><span>انتقال بین‌انباری</span>
+</button>
+<button type="button" class="sidebar-link" onclick="showRoleTab('tab-br-stock', this)">
+    <i class="bi bi-calendar-x"></i><span>انقضا و موجودی شعبه</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- تب ۱: نمای کلی شعبه -->
+<div class="role-tab-pane active" id="tab-br-overview">
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">در انتظار رزرو (Pending)</div>
+                    <div class="stat-value">{{ pending_count }}</div>
+                </div>
+                <span class="stat-icon orange"><i class="bi bi-hourglass-split"></i></span>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">رزروشده با FEFO</div>
+                    <div class="stat-value">{{ reserved_count }}</div>
+                </div>
+                <span class="stat-icon slate"><i class="bi bi-box-seam"></i></span>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">در حال ارسال (Shipped)</div>
+                    <div class="stat-value">{{ shipped_count }}</div>
+                </div>
+                <span class="stat-icon green"><i class="bi bi-truck"></i></span>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">بچ‌های نزدیک انقضا (۳۰ روز)</div>
+                    <div class="stat-value">{{ expiring_count }}</div>
+                </div>
+                <span class="stat-icon red"><i class="bi bi-exclamation-octagon"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-lightning-charge"></i> خلاصه وضعیت عملیاتی</h2>
+        </div>
+        <div class="p-4 text-muted small">
+            از منوی سمت راست می‌توانید مستقیم وارد بخش <strong>سفارش‌ها و برداشت FEFO</strong> شوید، کالا بین انبارها منتقل کنید یا لیست <strong>بچ‌های نزدیک به انقضا</strong> را بررسی نمایید.
+        </div>
+    </div>
+</div>
+
+<!-- تب ۲: سفارش‌ها و برداشت FEFO -->
+<div class="role-tab-pane" id="tab-br-orders">
+    <div class="surface-card">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-list-check"></i> مدیریت سفارش‌ها و رزرو FEFO</h2>
+            <span class="badge rounded-pill badge-soft-slate">۲۰ سفارش اخیر</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-clean table-hover">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>مشتری</th>
+                        <th>شهر مقصد</th>
+                        <th>انبار</th>
+                        <th>پیک</th>
+                        <th>وضعیت</th>
+                        <th>موعد تحویل</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td class="fw-bold">#{{ o.OrderID }}</td>
+                        <td>{{ o.CustomerName|default:"—" }}</td>
+                        <td>{{ o.DestinationCity|default:"—" }}</td>
+                        <td>{{ o.WarehouseName|default:"—" }}</td>
+                        <td>{{ o.CourierName|default:"—" }}</td>
+                        <td>
+                            {% if o.OrderStatus == 'Pending' %}
+                                <span class="badge rounded-pill badge-soft-orange">Pending</span>
+                            {% elif o.OrderStatus == 'Reserved' %}
+                                <span class="badge rounded-pill badge-soft-slate">Reserved</span>
+                            {% elif o.OrderStatus == 'Shipped' %}
+                                <span class="badge rounded-pill badge-soft-green">Shipped</span>
+                            {% elif o.OrderStatus == 'Delivered' %}
+                                <span class="badge rounded-pill badge-soft-green">Delivered</span>
+                            {% else %}
+                                <span class="badge rounded-pill badge-soft-red">{{ o.OrderStatus }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ o.RequiredDeliveryDate|default:"—" }}</td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                {% if o.OrderStatus == 'Pending' %}
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="reserve_fefo">
+                                    <input type="hidden" name="order_id" value="{{ o.OrderID }}">
+                                    <button type="submit" class="btn btn-orange btn-sm text-nowrap">رزرو FEFO</button>
+                                </form>
+                                {% endif %}
+                                {% if o.OrderStatus == 'Pending' or o.OrderStatus == 'Reserved' %}
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="cancel_order">
+                                    <input type="hidden" name="order_id" value="{{ o.OrderID }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-3 text-nowrap">لغو</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">سفارشی یافت نشد.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۳: انتقال بین‌انباری -->
+<div class="role-tab-pane" id="tab-br-transfer">
+    <div class="surface-card">
+        <div class="surface-card-header">
+            <h2 class="surface-card-title"><i class="bi bi-arrow-left-right"></i> ثبت انتقال موجودی بین انبارها</h2>
+        </div>
+        <div class="p-4">
+            <form method="post" class="row g-3 align-items-end">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="transfer_stock">
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1">انبار مبدا</label>
+                    <select name="source_wh_id" class="form-select" required>
+                        {% for w in warehouses %}
+                            <option value="{{ w.WarehouseID }}">{{ w.WarehouseCode }} - {{ w.WarehouseName }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1">انبار مقصد</label>
+                    <select name="dest_wh_id" class="form-select" required>
+                        {% for w in warehouses %}
+                            <option value="{{ w.WarehouseID }}">{{ w.WarehouseCode }} - {{ w.WarehouseName }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold mb-1">کالا</label>
+                    <select name="product_id" class="form-select" required>
+                        {% for p in products %}
+                            <option value="{{ p.ProductID }}">{{ p.SKU }} - {{ p.ProductName }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">تعداد</label>
+                    <input type="number" name="qty" min="1" value="1" class="form-control" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-orange w-100 py-2">ثبت انتقال موجودی</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- تب ۴: انقضا و موجودی شعبه -->
+<div class="role-tab-pane" id="tab-br-stock">
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-calendar-x"></i> هشدار تاریخ انقضا (۳۰ روز آینده)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>بچ</th>
+                                <th>کالا</th>
+                                <th>انبار</th>
+                                <th>موجودی</th>
+                                <th>روز باقی‌مانده</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in expiring %}
+                            <tr>
+                                <td>#{{ b.BatchID }}</td>
+                                <td>{{ b.ProductName|default:"—" }}</td>
+                                <td>{{ b.WarehouseName|default:"—" }}</td>
+                                <td class="fw-bold">{{ b.AvailableQty|default:0 }}</td>
+                                <td><span class="badge rounded-pill badge-soft-red">{{ b.DaysToExpiry }} روز</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">هیچ بچی در آستانه انقضا نیست.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title"><i class="bi bi-grid-3x3-gap"></i> خلاصه موجودی انبارها</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-clean">
+                        <thead>
+                            <tr>
+                                <th>انبار</th>
+                                <th>SKU</th>
+                                <th>نام کالا</th>
+                                <th>کل</th>
+                                <th>قابل فروش</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in stock %}
+                            <tr>
+                                <td>{{ s.WarehouseCode }}</td>
+                                <td><code>{{ s.SKU }}</code></td>
+                                <td>{{ s.ProductName }}</td>
+                                <td>{{ s.TotalQty|default:0 }}</td>
+                                <td class="fw-bold text-success">{{ s.AvailableQty|default:0 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">موجودی ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

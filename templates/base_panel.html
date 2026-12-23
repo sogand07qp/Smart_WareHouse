@@ -1,0 +1,364 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}پنل مدیریت | انبارینو{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --orange: #F97316;
+            --orange-dark: #EA580C;
+            --orange-soft: #FFF7ED;
+            --slate-dark: #2A3036;
+            --slate-mid: #374151;
+            --bg-page: #F4F5F7;
+            --surface: #FFFFFF;
+            --border: #E5E7EB;
+            --ink: #1F2937;
+            --muted: #6B7280;
+        }
+        * { box-sizing: border-box; font-family: 'Vazirmatn', sans-serif; }
+        body {
+            background: var(--bg-page);
+            color: var(--ink);
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .panel-layout {
+            display: grid;
+            grid-template-columns: 265px 1fr;
+            min-height: 100vh;
+        }
+
+        /* ===== سایدبار طوسی تیره ===== */
+        .panel-sidebar {
+            background: var(--slate-dark);
+            color: #F3F4F6;
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid rgba(255,255,255,0.06);
+        }
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px 18px;
+            border-bottom: 1px solid rgba(255,255,255,0.09);
+            margin-bottom: 16px;
+            text-decoration: none;
+            color: #FFFFFF;
+        }
+        .sidebar-brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: rgba(249, 115, 22, 0.2);
+            color: #FB923C;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .sidebar-brand-text {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+        .sidebar-brand-text span { color: var(--orange); }
+
+        .nav-section-label {
+            font-size: 0.72rem;
+            color: #9CA3AF;
+            padding: 10px 12px 5px;
+            font-weight: 600;
+        }
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            color: #D1D5DB;
+            text-decoration: none;
+            font-size: 0.87rem;
+            font-weight: 500;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: right;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .sidebar-link:hover {
+            background: rgba(255,255,255,0.07);
+            color: #FFFFFF;
+        }
+        .sidebar-link.active {
+            background: var(--orange);
+            color: #FFFFFF;
+            box-shadow: 0 8px 18px -6px rgba(249, 115, 22, 0.5);
+        }
+        .sidebar-link i { font-size: 1.05rem; }
+
+        .admin-switcher {
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(255,255,255,0.12);
+        }
+        .admin-switcher .sidebar-link {
+            font-size: 0.79rem;
+            padding: 7px 10px;
+            color: #9CA3AF;
+        }
+        .admin-switcher .sidebar-link:hover { color: #FFFFFF; }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255,255,255,0.09);
+        }
+        .user-mini-card {
+            background: rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+        }
+        .user-mini-name { font-size: 0.85rem; font-weight: 700; color: #FFFFFF; }
+        .user-mini-role { font-size: 0.73rem; color: #FDBA74; }
+
+        /* ===== محتوای اصلی ===== */
+        .panel-main {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .panel-topbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 26px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .topbar-title {
+            font-size: 1.18rem;
+            font-weight: 800;
+            margin: 0;
+            color: var(--ink);
+        }
+        .topbar-sub {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin: 2px 0 0;
+        }
+        .panel-content {
+            padding: 22px 26px;
+            flex: 1;
+        }
+
+        /* ===== تب‌های داخلی بدون رفرش ===== */
+        .role-tab-pane { display: none; }
+        .role-tab-pane.active { display: block; }
+
+        /* ===== کارت‌ها و جدول‌های مشترک ===== */
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 4px 16px -8px rgba(31,41,55,0.08);
+            height: 100%;
+        }
+        .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+        .stat-value { font-size: 1.45rem; font-weight: 800; color: var(--ink); line-height: 1.2; }
+        .stat-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+        .stat-icon.orange { background: var(--orange-soft); color: var(--orange-dark); }
+        .stat-icon.slate { background: #F1F5F9; color: #334155; }
+        .stat-icon.green { background: #ECFDF5; color: #059669; }
+        .stat-icon.red { background: #FEF2F2; color: #DC2626; }
+
+        .surface-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: 0 6px 20px -10px rgba(31,41,55,0.08);
+            overflow: hidden;
+        }
+        .surface-card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .surface-card-title {
+            font-size: 0.96rem;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .surface-card-title i { color: var(--orange-dark); }
+
+        .table-clean {
+            margin: 0;
+            font-size: 0.84rem;
+        }
+        .table-clean thead th {
+            background: #F9FAFB;
+            color: #4B5563;
+            font-weight: 700;
+            font-size: 0.78rem;
+            border-bottom: 1px solid var(--border);
+            padding: 11px 16px;
+            white-space: nowrap;
+        }
+        .table-clean tbody td {
+            padding: 11px 16px;
+            vertical-align: middle;
+            border-bottom: 1px solid #F3F4F6;
+        }
+        .table-clean tbody tr:last-child td { border-bottom: none; }
+
+        .btn-orange {
+            background: var(--orange);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.82rem;
+            padding: 7px 14px;
+            transition: all 0.18s;
+        }
+        .btn-orange:hover { background: var(--orange-dark); color: #FFFFFF; }
+
+        .badge-soft-orange { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; font-weight: 600; }
+        .badge-soft-green { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; font-weight: 600; }
+        .badge-soft-red { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; font-weight: 600; }
+        .badge-soft-slate { background: #F1F5F9; color: #334155; border: 1px solid #E2E8F0; font-weight: 600; }
+
+        @media (max-width: 992px) {
+            .panel-layout { grid-template-columns: 1fr; }
+            .panel-sidebar { border-left: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+            .panel-content { padding: 16px; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="panel-layout">
+    <aside class="panel-sidebar">
+        <a href="{% url 'accounts:role_redirect' %}" class="sidebar-brand">
+            <span class="sidebar-brand-icon"><i class="bi bi-boxes"></i></span>
+            <span class="sidebar-brand-text">انبارینو<span>.</span></span>
+        </a>
+
+        <!-- منوی اختصاصی هر نقش (هر پنل فقط بخش‌های خودش را تعریف می‌کند) -->
+        <div class="nav-section-label">{% block sidebar_title %}بخش‌های این پنل{% endblock %}</div>
+        <nav class="sidebar-nav" id="roleSidebarNav">
+            {% block sidebar_nav %}
+            <a href="{% url 'accounts:role_redirect' %}" class="sidebar-link active">
+                <i class="bi bi-speedometer2"></i><span>نمای کلی</span>
+            </a>
+            {% endblock %}
+        </nav>
+
+        <!-- فقط برای ادمین کل جهت جابه‌جایی سریع هنگام تست و پشتیبانی -->
+        {% if request.user.is_superuser %}
+        <div class="admin-switcher">
+            <div class="nav-section-label">تغییر سریع پنل (ادمین کل)</div>
+            <div class="sidebar-nav">
+                <a href="{% url 'accounts:admin_panel' %}" class="sidebar-link"><i class="bi bi-shield-lock"></i><span>ادمین کل</span></a>
+                <a href="{% url 'accounts:hq_panel' %}" class="sidebar-link"><i class="bi bi-building"></i><span>مدیر کل (HQ)</span></a>
+                <a href="{% url 'accounts:branch_panel' %}" class="sidebar-link"><i class="bi bi-shop"></i><span>مدیر شعبه</span></a>
+                <a href="{% url 'accounts:courier_panel' %}" class="sidebar-link"><i class="bi bi-truck"></i><span>پیک</span></a>
+                <a href="{% url 'accounts:customer_panel' %}" class="sidebar-link"><i class="bi bi-bag-heart"></i><span>مشتری</span></a>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="sidebar-footer">
+            <div class="user-mini-card">
+                <div class="user-mini-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+                <div class="user-mini-role">
+                    {% if request.user.is_superuser %}مدیر ارشد سیستم
+                    {% elif request.user.groups.first %}{{ request.user.groups.first.name }}
+                    {% else %}کاربر{% endif %}
+                </div>
+            </div>
+            <a href="{% url 'accounts:logout' %}" class="sidebar-link text-danger">
+                <i class="bi bi-box-arrow-right"></i><span>خروج از حساب</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="panel-main">
+        <header class="panel-topbar">
+            <div>
+                <h1 class="topbar-title">{% block page_title %}داشبورد انبارینو{% endblock %}</h1>
+                <p class="topbar-sub">{% block page_subtitle %}سامانه مدیریت هوشمند انبار، سفارش و ناوگان پیک{% endblock %}</p>
+            </div>
+            <div>
+                <span class="badge rounded-pill badge-soft-orange px-3 py-2">
+                    <i class="bi bi-cpu ms-1"></i> SmartWarehouseDB
+                </span>
+            </div>
+        </header>
+
+        <main class="panel-content">
+            {% if messages %}
+                <div class="mb-3">
+                {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show border-0 shadow-sm rounded-3 small mb-2" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="بستن"></button>
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function showRoleTab(tabId, btnEl) {
+        document.querySelectorAll('.role-tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('#roleSidebarNav .sidebar-link').forEach(b => b.classList.remove('active'));
+        const target = document.getElementById(tabId);
+        if (target) target.classList.add('active');
+        if (btnEl) btnEl.classList.add('active');
+    }
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
