@@ -11,3 +11,8 @@ db.sqlite3
 .env
 .venv/
 __pycache__/
+
+*.bak
+.env
+.venv/
+__pycache__/
