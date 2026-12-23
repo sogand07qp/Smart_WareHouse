@@ -30,8 +30,8 @@ client = Client()
 protected_urls = [
     ("admin_panel", "/accounts/admin-panel/"),
     ("hq_panel", "/accounts/hq-panel/"),
-    ("branch_panel", "/accounts/branch-panel/"),
-    ("courier_panel", "/accounts/courier-panel/"),
+    ("branch_panel", "/accounts/branch/"),
+    ("courier_panel", "/accounts/courier/"),
     ("customer_panel", "/accounts/customer-panel/"),
 ]
 
@@ -91,5 +91,6 @@ except Exception as e:
     print(f"[FAIL] خطا در اجرای توابع db_service: {e}")
 
 print("\nپایان تست آنالیز و امنیت.")
+
 
 
