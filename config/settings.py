@@ -100,11 +100,11 @@ from pathlib import Path as _Path
 import os as _os
 _env_file = _Path(__file__).resolve().parent.parent / ".env"
 if _env_file.exists():
-    for _line in _env_file.read_text(encoding="utf-8").splitlines():
+    for _line in _env_file.read_text(encoding="utf-8-sig").splitlines():
         _line = _line.strip()
         if _line and not _line.startswith("#") and "=" in _line:
             _k, _v = _line.split("=", 1)
-            _os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+            _os.environ.__setitem__(_k.strip(), _v.strip().strip('"').strip("'"))
 
 _env_secret = _os.environ.get("SECRET_KEY")
 if _env_secret:
@@ -129,4 +129,5 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+
 

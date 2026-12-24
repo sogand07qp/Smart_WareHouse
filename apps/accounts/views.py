@@ -1,4 +1,5 @@
-﻿import re
+﻿from core.db_service import get_storefront_products
+import re
 import secrets
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -273,7 +274,7 @@ def branch_panel(request):
         'expiring': expiring[:15],
         'stock': stock[:20],
         'warehouses': get_all_warehouses(),
-        'products': get_all_products(),
+        'products': get_storefront_products(),
         'pending_count': pending_count,
         'reserved_count': reserved_count,
         'shipped_count': shipped_count,
@@ -418,7 +419,7 @@ def hq_panel(request):
         'stock': stock[:25],
         'expiring': expiring[:15],
         'suggestions': suggestions,
-        'products': get_all_products(),
+        'products': get_storefront_products(),
         'sla_logs': sla_logs,
         'courier_stats': courier_stats,
         'status_overview': status_overview,
@@ -473,8 +474,10 @@ def customer_panel(request):
         'account_label': 'مشتری عمده' if is_wholesale else 'مشتری عادی',
         'full_name': full_name,
         'my_orders': my_orders,
-        'products': get_all_products(),
+        'products': get_storefront_products(),
         'warehouses': get_all_warehouses(),
         'active_count': sum(1 for o in my_orders if o.get('OrderStatus') in ('Pending', 'Reserved', 'Shipped')),
         'delivered_count': sum(1 for o in my_orders if o.get('OrderStatus') == 'Delivered'),
     })
+
+

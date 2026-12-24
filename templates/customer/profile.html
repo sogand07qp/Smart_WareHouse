@@ -1,0 +1,694 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حساب کاربری من | انبارینو</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F4F6F9;
+      --surface: #FFFFFF;
+      --surface-alt: #F8FAFC;
+      --ink: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --orange: #F97316;
+      --orange-dark: #EA580C;
+      --orange-soft: #FFF7ED;
+      --green: #16A34A;
+      --green-soft: #ECFDF5;
+      --blue: #2563EB;
+      --blue-soft: #EFF6FF;
+      --shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.12);
+    }
+    html[data-theme="dark"] {
+      --bg: #0F141C;
+      --surface: #1A212B;
+      --surface-alt: #131922;
+      --ink: #F1F5F9;
+      --muted: #94A3B8;
+      --border: #2A3442;
+      --orange-soft: rgba(249, 115, 22, 0.14);
+      --green-soft: rgba(22, 163, 74, 0.14);
+      --blue-soft: rgba(37, 99, 235, 0.16);
+      --shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.5);
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    /* ===== هدر شیشه‌ای هماهنگ با انبارینو ===== */
+    .glass-navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+    }
+    html[data-theme="dark"] .glass-navbar { background: rgba(26, 33, 43, 0.85); }
+    .brand-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #FB923C 0%, #EA580C 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .nav-pill-link {
+      padding: 7px 16px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--muted);
+    }
+    .nav-pill-link:hover { background: var(--surface-alt); color: var(--ink); }
+    .nav-pill-link.active { background: var(--orange-soft); color: var(--orange-dark); }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* ===== بنر خوش‌آمدگویی سبک پروفایل مدرن ===== */
+    .account-hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: var(--shadow);
+      margin-top: 24px;
+    }
+    .avatar-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #FB923C 0%, #EA580C 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    /* ===== شبکه‌ی کارت‌های دسترسی سریع (الهام از Amazon Your Account) ===== */
+    .amz-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 20px 0 24px;
+    }
+    @media (max-width: 992px) { .amz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 576px) { .amz-grid { grid-template-columns: 1fr; } }
+
+    .amz-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: right;
+    }
+    .amz-card:hover {
+      border-color: var(--orange);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+    .amz-card.active {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+    .amz-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+    .amz-card h3 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin: 0 0 4px;
+      color: var(--ink);
+    }
+    .amz-card p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* ===== پنل جزئیات بخش انتخاب‌شده ===== */
+    .detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 48px;
+    }
+    .anb-input {
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--ink);
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .anb-input:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.14);
+    }
+    .btn-anb-primary {
+      height: 42px;
+      padding: 0 22px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #FB923C 0%, #EA580C 100%);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .btn-anb-outline {
+      height: 38px;
+      padding: 0 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .wallet-banner {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .addr-row {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #pNotice {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #16A34A;
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 14px 32px rgba(22, 163, 74, 0.35);
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 92vw;
+      text-align: center;
+    }
+    #pNotice.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #pNotice.error { background: #DC2626; box-shadow: 0 14px 32px rgba(220, 38, 38, 0.35); }
+    /* ===== نوار تب افقی ساده و سازمانی زیر هدر حساب کاربری ===== */
+    .org-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 18px 0 20px;
+      border-bottom: 1.5px solid var(--border);
+      overflow-x: auto;
+      padding-bottom: 0;
+      scrollbar-width: none;
+    }
+    .org-tabs::-webkit-scrollbar { display: none; }
+    .org-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      margin-bottom: -1.5px;
+    }
+    .org-tab:hover {
+      color: var(--ink);
+    }
+    .org-tab.active {
+      color: var(--orange-dark);
+      border-bottom-color: var(--orange);
+    }
+    .header-support-btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .header-support-btn:hover {
+      border-color: var(--orange);
+      color: var(--orange-dark);
+    }
+  </style>
+</head>
+<body>
+  <header class="glass-navbar">
+    <div class="container d-flex align-items-center justify-content-between gap-3">
+      <a href="/accounts/customer-panel/" class="brand-box">
+        <span class="brand-logo"><i class="bi bi-bag-check-fill"></i></span>
+        <div>
+          <div class="fw-bold" style="line-height:1.1;">انبارینو</div>
+          <small style="color:var(--muted); font-size:0.7rem;">Anbarino</small>
+        </div>
+      </a>
+      <nav class="d-none d-md-flex align-items-center gap-2">
+        <a href="/accounts/customer-panel/" class="nav-pill-link">صفحه اصلی</a>
+        <a href="/accounts/cart/" class="nav-pill-link">سبد خرید</a>
+        <a href="/accounts/profile/" class="nav-pill-link active">حساب کاربری</a>
+      </nav>
+      <div class="d-flex align-items-center gap-2">
+                <button type="button" class="header-support-btn" onclick="switchTab('support')" title="پشتیبانی">
+          <i class="bi bi-headset" style="color:var(--orange);"></i> پشتیبانی
+        </button>
+        <button type="button" class="icon-btn" id="themeToggle" title="تغییر تم"><i class="bi bi-moon-stars"></i></button>
+        <a href="/accounts/customer-panel/" class="btn-anb-outline"><i class="bi bi-arrow-right"></i> بازگشت</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- سربرگ پروفایل -->
+    <section class="account-hero">
+      <div class="d-flex align-items-center gap-3">
+        <div class="avatar-circle">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</div>
+        <div>
+          <h1 class="h5 fw-bold mb-1">حساب کاربری من</h1>
+          <div class="small" style="color:var(--muted);">
+            {{ request.user.get_full_name|default:request.user.username }} • {{ request.user.email|default:"کاربر انبارینو" }}
+          </div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <a href="/accounts/cart/" class="btn-anb-outline"><i class="bi bi-cart3" style="color:var(--green);"></i> سبد خرید</a>
+        <a href="/accounts/logout/" class="btn-anb-outline text-danger"><i class="bi bi-box-arrow-left"></i> خروج</a>
+      </div>
+    </section>
+
+    <!-- شبکه‌ی کارت‌های دسترسی سریع (ایده از Amazon Your Account) -->
+        <nav class="org-tabs" aria-label="بخش‌های حساب کاربری">
+      <button type="button" class="org-tab amz-card active" data-tab="info" onclick="switchTab('info')">
+        <i class="bi bi-person-vcard"></i> اطلاعات حساب و امنیت
+      </button>
+      <button type="button" class="org-tab amz-card" data-tab="addresses" onclick="switchTab('addresses')">
+        <i class="bi bi-geo-alt"></i> آدرس‌های تحویل
+      </button>
+      <button type="button" class="org-tab amz-card" data-tab="orders" onclick="switchTab('orders')">
+        <i class="bi bi-box-seam"></i> سفارش‌های من
+      </button>
+      <button type="button" class="org-tab amz-card" data-tab="wallet" onclick="switchTab('wallet')">
+        <i class="bi bi-wallet2"></i> کیف پول و پرداخت‌ها
+      </button>
+      <button type="button" class="org-tab amz-card" data-tab="notifs" onclick="switchTab('notifs')">
+        <i class="bi bi-bell"></i> اعلان‌های اخیر
+      </button>
+    </nav>
+
+    <!-- بخش جزئیات تب فعال -->
+    <section class="detail-panel" id="tabContent"></section>
+  </main>
+
+    <script>
+    let activeTab = 'info';
+    let addresses = [];
+    let myOrders = [];
+
+    const fmt = n => Number(n || 0).toLocaleString('en-US');
+
+    function getCsrfToken() {
+      const m = document.cookie.match(/csrftoken=([^;]+)/);
+      return m ? m[1] : '';
+    }
+
+    function showNotice(msg, type = 'success') {
+      let el = document.getElementById('pNotice');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'pNotice';
+        document.body.appendChild(el);
+      }
+      el.className = type === 'error' ? 'error' : '';
+      const icon = type === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill';
+      el.innerHTML = `<i class="bi ${icon}"></i> <span>${msg}</span>`;
+      el.classList.add('show');
+      clearTimeout(window.__pNoticeTimer);
+      window.__pNoticeTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    (function initTheme() {
+      const saved = localStorage.getItem('theme') || localStorage.getItem('anbarino_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      const btn = document.getElementById('themeToggle');
+      const syncIcon = () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        btn.innerHTML = isDark ? '<i class="bi bi-sun-fill" style="color:#FBBF24;"></i>' : '<i class="bi bi-moon-stars"></i>';
+      };
+      syncIcon();
+      btn.onclick = () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        localStorage.setItem('anbarino_theme', next);
+        syncIcon();
+      };
+    })();
+
+    async function loadAddresses() {
+      try {
+        const res = await fetch('/accounts/api/addresses/');
+        if (res.ok) {
+          const data = await res.json();
+          addresses = data.addresses || [];
+        }
+      } catch (e) {}
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await fetch('/accounts/api/orders/');
+        if (res.ok) {
+          const data = await res.json();
+          myOrders = data.orders || [];
+        }
+      } catch (e) {}
+    }
+
+    async function saveProfileInfo() {
+      const first_name = (document.getElementById('pfFirst').value || '').trim();
+      const last_name = (document.getElementById('pfLast').value || '').trim();
+      const email = (document.getElementById('pfEmail').value || '').trim();
+
+      const res = await fetch('/accounts/api/profile/update/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({ first_name, last_name, email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showNotice(data.error || 'خطا در ذخیره اطلاعات حساب', 'error');
+        return;
+      }
+      showNotice(data.message || 'اطلاعات حساب ذخیره شد', 'success');
+    }
+
+    async function changePassword() {
+      const old_password = document.getElementById('pwOld').value || '';
+      const new_password = document.getElementById('pwNew').value || '';
+      const confirm_password = document.getElementById('pwConfirm').value || '';
+
+      const res = await fetch('/accounts/api/profile/password/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({ old_password, new_password, confirm_password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showNotice(data.error || 'خطا در تغییر رمز عبور', 'error');
+        return;
+      }
+      document.getElementById('pwOld').value = '';
+      document.getElementById('pwNew').value = '';
+      document.getElementById('pwConfirm').value = '';
+      showNotice(data.message || 'رمز عبور با موفقیت تغییر کرد', 'success');
+    }
+
+    async function saveNewAddr() {
+      const title = (document.getElementById('pAddrTitle').value || 'آدرس جدید').trim();
+      const full_address = (document.getElementById('pAddrText').value || '').trim();
+      if (!full_address) {
+        showNotice('لطفاً نشانی دقیق را وارد کنید.', 'error');
+        return;
+      }
+      const res = await fetch('/accounts/api/addresses/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({ title, full_address }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showNotice(data.error || 'خطا در ثبت آدرس', 'error');
+        return;
+      }
+      addresses.unshift(data.address);
+      showNotice('آدرس جدید ذخیره شد', 'success');
+      renderTab();
+    }
+
+    async function deleteAddr(id) {
+      const res = await fetch(`/accounts/api/addresses/${id}/`, {
+        method: 'DELETE',
+        headers: { 'X-CSRFToken': getCsrfToken() },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showNotice(data.error || 'خطا در حذف آدرس', 'error');
+        return;
+      }
+      addresses = addresses.filter(a => a.id !== id);
+      showNotice('آدرس حذف شد', 'success');
+      renderTab();
+    }
+
+    async function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.amz-card').forEach(c => c.classList.toggle('active', c.dataset.tab === tab));
+      if (tab === 'addresses') await loadAddresses();
+      if (tab === 'orders') await loadOrders();
+      renderTab();
+    }
+
+    function renderTab() {
+      const box = document.getElementById('tabContent');
+
+      if (activeTab === 'info') {
+        box.innerHTML = `
+          <h2 class="h6 fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);"><i class="bi bi-person-vcard" style="color:var(--orange);"></i> ویرایش اطلاعات حساب</h2>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">نام</label>
+              <input id="pfFirst" class="anb-input" value="{{ request.user.first_name|default:'' }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">نام خانوادگی</label>
+              <input id="pfLast" class="anb-input" value="{{ request.user.last_name|default:'' }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">نام کاربری</label>
+              <input class="anb-input" value="{{ request.user.username }}" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">ایمیل</label>
+              <input id="pfEmail" class="anb-input" value="{{ request.user.email|default:'' }}" placeholder="example@mail.com">
+            </div>
+          </div>
+          <div class="mt-4 d-flex justify-content-end">
+            <button type="button" class="btn-anb-primary" onclick="saveProfileInfo()">
+              <i class="bi bi-save"></i> ذخیره تغییرات
+            </button>
+          </div>
+
+          <div class="mt-5 pt-4" style="border-top:1px dashed var(--border);">
+            <h3 class="h6 fw-bold mb-3"><i class="bi bi-shield-lock" style="color:var(--blue);"></i> تغییر رمز عبور</h3>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label small fw-bold">رمز عبور فعلی</label>
+                <input id="pwOld" type="password" class="anb-input" placeholder="••••••">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-bold">رمز عبور جدید</label>
+                <input id="pwNew" type="password" class="anb-input" placeholder="حداقل ۶ کاراکتر">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-bold">تکرار رمز جدید</label>
+                <input id="pwConfirm" type="password" class="anb-input" placeholder="••••••">
+              </div>
+            </div>
+            <div class="mt-3 d-flex justify-content-end">
+              <button type="button" class="btn-anb-outline" onclick="changePassword()">
+                <i class="bi bi-key"></i> بروزرسانی رمز عبور
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (activeTab === 'addresses') {
+        box.innerHTML = `
+          <h2 class="h6 fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);"><i class="bi bi-geo-alt-fill" style="color:var(--blue);"></i> آدرس‌های تحویل ذخیره‌شده</h2>
+          ${addresses.length ? addresses.map(a => `
+            <div class="addr-row">
+              <div>
+                <div class="fw-bold small">${a.title}</div>
+                <div class="small" style="color:var(--muted);">${a.full_address}</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-3" onclick="deleteAddr(${a.id})">
+                <i class="bi bi-trash3"></i> حذف
+              </button>
+            </div>
+          `).join('') : '<div class="small mb-3" style="color:var(--muted);">هنوز آدرسی ذخیره نشده است.</div>'}
+          <div class="pt-3 mt-3" style="border-top:1px dashed var(--border);">
+            <div class="fw-bold small mb-2">افزودن آدرس جدید:</div>
+            <div class="row g-2">
+              <div class="col-md-4"><input id="pAddrTitle" class="anb-input" placeholder="عنوان (مثلاً: منزل)"></div>
+              <div class="col-md-8"><input id="pAddrText" class="anb-input" placeholder="نشانی دقیق..."></div>
+            </div>
+            <button type="button" class="btn-anb-primary mt-3" onclick="saveNewAddr()"><i class="bi bi-plus-lg"></i> افزودن آدرس</button>
+          </div>
+        `;
+      } else if (activeTab === 'orders') {
+        box.innerHTML = `
+          <h2 class="h6 fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);"><i class="bi bi-box-seam" style="color:var(--green);"></i> سفارش‌های من</h2>
+          ${myOrders.length ? myOrders.map(o => `
+            <div class="addr-row d-block mb-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2 pb-2" style="border-bottom:1px dashed var(--border);">
+                <div>
+                  <strong class="small">سفارش #${o.id}</strong>
+                  <span class="small ms-2" style="color:var(--muted);">${o.created_at}</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">${o.status_display}</span>
+                  <strong class="text-success small">${fmt(o.total_amount)} تومان</strong>
+                </div>
+              </div>
+              <div class="small mb-2" style="color:var(--muted);"><i class="bi bi-geo-alt"></i> ${o.address}</div>
+              <div class="small">
+                ${o.items.map(it => `<div class="d-flex justify-content-between py-1"><span>${it.product_name} × ${it.quantity}</span><span>${fmt(it.line_total)} تومان</span></div>`).join('')}
+              </div>
+            </div>
+          `).join('') : '<div class="text-center py-4 small" style="color:var(--muted);">هنوز سفارشی ثبت نکرده‌اید.</div>'}
+        `;
+      } else if (activeTab === 'wallet') {
+        box.innerHTML = `
+          <div class="wallet-banner mb-4">
+            <div>
+              <div class="small opacity-75">موجودی کیف پول انبارینو</div>
+              <div class="fs-3 fw-bold mt-1">0 تومان</div>
+            </div>
+            <button type="button" class="btn-anb-primary" onclick="showNotice('اتصال به درگاه پرداخت به‌زودی فعال می‌شود.', 'error')">افزایش اعتبار حساب</button>
+          </div>
+          <h3 class="h6 fw-bold mb-2">سوابق پرداخت‌ها و رسیدها</h3>
+          <div class="small text-center py-4" style="color:var(--muted); border:1px dashed var(--border); border-radius:14px;">
+            هنوز تراکنش آنلاینی برای حساب شما ثبت نشده است.
+          </div>
+        `;
+      } else if (activeTab === 'notifs') {
+        const list = JSON.parse(localStorage.getItem('anbarino_notifications_v1') || '[]');
+        box.innerHTML = `
+          <h2 class="h6 fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);"><i class="bi bi-bell" style="color:#8B5CF6;"></i> تمام اعلان‌ها</h2>
+          ${list.length ? list.map(n => `
+            <div class="addr-row">
+              <div>
+                <div class="fw-bold small">${n.title}</div>
+                <div class="small" style="color:var(--muted);">${n.text}</div>
+              </div>
+              <small style="color:var(--muted);">${n.time || ''}</small>
+            </div>
+          `).join('') : '<div class="small text-center py-4" style="color:var(--muted);">اعلان جدیدی وجود ندارد.</div>'}
+        `;
+      } else {
+        box.innerHTML = `
+          <h2 class="h6 fw-bold mb-3 pb-2" style="border-bottom:1px solid var(--border);"><i class="bi bi-headset" style="color:#EF4444;"></i> پشتیبانی انبارینو</h2>
+          <p class="small mb-2" style="color:var(--muted);">در صورت بروز هرگونه سؤال درباره‌ی سفارش یا آدرس، با تیم پشتیبانی در تماس باشید.</p>
+          <div class="addr-row">
+            <strong>پشتیبانی سفارش‌ها</strong>
+            <span class="small" style="color:var(--muted);">همه‌روزه ۹ تا ۲۱</span>
+          </div>
+        `;
+      }
+    }
+
+    renderTab();
+  </script>
+</body>
+</html>
+
+

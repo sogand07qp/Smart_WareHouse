@@ -1,0 +1,916 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سبد خرید و تکمیل سفارش | انبارینو</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F4F6F9;
+      --surface: #FFFFFF;
+      --surface-alt: #F8FAFC;
+      --ink: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --orange: #F97316;
+      --orange-dark: #EA580C;
+      --orange-soft: #FFF7ED;
+      --green: #16A34A;
+      --green-soft: #ECFDF5;
+      --shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.12);
+    }
+    html[data-theme="dark"] {
+      --bg: #0F141C;
+      --surface: #1A212B;
+      --surface-alt: #131922;
+      --ink: #F1F5F9;
+      --muted: #94A3B8;
+      --border: #2A3442;
+      --orange-soft: rgba(249, 115, 22, 0.14);
+      --green-soft: rgba(22, 163, 74, 0.14);
+      --shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.5);
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    /* ===== هدر شیشه‌ای هماهنگ با داشبورد ===== */
+    .glass-navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+    }
+    html[data-theme="dark"] .glass-navbar {
+      background: rgba(26, 33, 43, 0.85);
+    }
+    .brand-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #FB923C 0%, #EA580C 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      box-shadow: 0 8px 18px -8px rgba(234, 88, 12, 0.55);
+    }
+    .nav-pill-link {
+      padding: 7px 16px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+    .nav-pill-link:hover { background: var(--surface-alt); color: var(--ink); }
+    .nav-pill-link.active { background: var(--orange-soft); color: var(--orange-dark); }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* ===== نوار مراحل (Stepper) ===== */
+    .step-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 24px 0 24px;
+      flex-wrap: wrap;
+    }
+    .step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+    }
+    .step-pill.active {
+      background: linear-gradient(135deg, #FB923C 0%, #EA580C 100%);
+      color: #FFFFFF;
+      border-color: transparent;
+      box-shadow: 0 10px 20px -10px rgba(234, 88, 12, 0.55);
+    }
+    .step-pill.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(22, 163, 74, 0.35);
+    }
+
+    /* ===== چیدمان دو ستونه‌ی سبک دیجی‌کالا و آمازون ===== */
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 22px;
+      align-items: start;
+      margin-bottom: 48px;
+    }
+    @media (max-width: 992px) {
+      .checkout-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ===== ستون راست: لیست کالاها ===== */
+    .items-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+    .cart-item-card {
+      display: flex;
+      gap: 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .cart-item-card:last-child { border-bottom: none; padding-bottom: 4px; }
+    .item-thumb {
+      width: 88px;
+      height: 88px;
+      border-radius: 14px;
+      object-fit: cover;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .item-info {
+      flex: 1;
+      min-width: 190px;
+    }
+    .item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .sku-tag {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 1px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .item-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 3px 6px;
+    }
+    .qty-box button {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--orange-dark);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .qty-box button:hover { background: var(--orange-soft); }
+    .line-price {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    /* ===== ستون چپ: فیش خرید فروشگاه (مدرن و Sticky) ===== */
+    .receipt-card {
+      position: sticky;
+      top: 84px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 4px 4px;
+      box-shadow: var(--shadow);
+      overflow: visible;
+    }
+    .receipt-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1.5px dashed var(--border);
+      text-align: center;
+    }
+    .receipt-brand {
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.2px;
+    }
+    .receipt-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .receipt-body {
+      padding: 16px 20px;
+    }
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      padding: 7px 0;
+      color: var(--muted);
+    }
+    .receipt-row strong { color: var(--ink); font-weight: 700; }
+    .receipt-divider {
+      border-top: 1.5px dashed var(--border);
+      margin: 12px 0;
+    }
+    .receipt-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+    .receipt-total-row .amount {
+      color: var(--green);
+      font-size: 1.15rem;
+    }
+    .receipt-mini-items {
+      max-height: 150px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      padding-left: 4px;
+    }
+    .receipt-mini-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      padding: 3px 0;
+    }
+    .receipt-barcode {
+      margin-top: 14px;
+      height: 28px;
+      opacity: 0.35;
+      background-image: repeating-linear-gradient(
+        90deg,
+        currentColor 0px, currentColor 2px,
+        transparent 2px, transparent 4px,
+        currentColor 4px, currentColor 5px,
+        transparent 5px, transparent 8px,
+        currentColor 8px, currentColor 11px,
+        transparent 11px, transparent 13px
+      );
+      color: var(--ink);
+      border-radius: 2px;
+    }
+    /* لبه‌ی دندانه‌دار پایین فیش */
+    .receipt-edge {
+      height: 12px;
+      width: 100%;
+      background:
+        linear-gradient(-45deg, transparent 8px, var(--surface) 0),
+        linear-gradient(45deg, transparent 8px, var(--surface) 0);
+      background-size: 16px 16px;
+      background-repeat: repeat-x;
+      transform: translateY(11px);
+      filter: drop-shadow(0 4px 4px rgba(15, 23, 42, 0.06));
+    }
+
+    /* ===== دکمه‌ها و فرم‌ها ===== */
+    .btn-anb-primary {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #FB923C 0%, #EA580C 100%);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .btn-anb-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 20px -10px rgba(234, 88, 12, 0.55);
+    }
+    .btn-anb-success {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-anb-outline {
+      height: 40px;
+      padding: 0 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-anb-outline:hover { border-color: var(--orange); color: var(--orange); }
+
+    .addr-card {
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: all 0.2s ease;
+    }
+    .addr-card.selected {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+    .anb-input {
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--ink);
+      font-size: 0.86rem;
+      outline: none;
+    }
+    .anb-input:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.14);
+    }
+    .step-pill { cursor: pointer !important; user-select: none; }
+    .step-pill:hover { border-color: var(--orange); color: var(--orange-dark); }
+    .addr-suggest-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+    .addr-suggest-chip {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--orange-soft);
+      color: var(--orange-dark);
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .addr-suggest-chip:hover {
+      background: var(--orange);
+      color: #FFFFFF;
+    }
+    /* ===== نمایش خطاها و اعلان‌ها در پایین صفحه ===== */
+    #cartBottomNotice {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #DC2626;
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 14px 32px rgba(220, 38, 38, 0.35);
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 92vw;
+      text-align: center;
+    }
+    #cartBottomNotice.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    #cartBottomNotice.success {
+      background: #16A34A;
+      box-shadow: 0 14px 32px rgba(22, 163, 74, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <header class="glass-navbar">
+    <div class="container d-flex align-items-center justify-content-between gap-3">
+      <a href="/accounts/customer-panel/" class="brand-box">
+        <span class="brand-logo"><i class="bi bi-bag-check-fill"></i></span>
+        <div>
+          <div class="fw-bold" style="line-height:1.1;">انبارینو</div>
+          <small style="color:var(--muted); font-size:0.7rem;">Anbarino</small>
+        </div>
+      </a>
+      <nav class="d-none d-md-flex align-items-center gap-2">
+        <a href="/accounts/customer-panel/" class="nav-pill-link">صفحه اصلی</a>
+        <a href="/accounts/cart/" class="nav-pill-link active">سبد خرید</a>
+      </nav>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="icon-btn" id="themeToggle" title="تغییر تم">
+          <i class="bi bi-moon-stars"></i>
+        </button>
+        <a href="/accounts/customer-panel/" class="btn-anb-outline" style="height:38px; padding:0 14px; font-size:0.8rem;">
+          <i class="bi bi-arrow-right"></i> بازگشت
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="cartApp"></div>
+  </main>
+
+    <script>
+    
+    function showNotice(msg, type = 'error') {
+      let el = document.getElementById('cartBottomNotice');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'cartBottomNotice';
+        document.body.appendChild(el);
+      }
+      el.className = type === 'success' ? 'success' : '';
+      const icon = type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
+      el.innerHTML = `<i class="bi ${icon}"></i> <span>${msg}</span>`;
+      el.classList.add('show');
+      clearTimeout(window.__noticeTimer);
+      window.__noticeTimer = setTimeout(() => el.classList.remove('show'), 3600);
+    }
+    function alert(msg) { showNotice(msg, 'error'); }
+    let step = 'cart'; // cart | address | pay
+    let addresses = [];
+    let selectedAddrId = null;
+    let draftTitle = '';
+    let draftText = '';
+    let draftSave = true;
+    let showTitleSuggestions = false;
+
+    const fmt = n => Number(n || 0).toLocaleString('en-US');
+
+    function getCsrfToken() {
+      const m = document.cookie.match(/csrftoken=([^;]+)/);
+      return m ? m[1] : '';
+    }
+
+    (function initTheme() {
+      const saved = localStorage.getItem('theme') || localStorage.getItem('anbarino_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      const btn = document.getElementById('themeToggle');
+      const syncIcon = () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        btn.innerHTML = isDark ? '<i class="bi bi-sun-fill" style="color:#FBBF24;"></i>' : '<i class="bi bi-moon-stars"></i>';
+      };
+      syncIcon();
+      btn.onclick = () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        localStorage.setItem('anbarino_theme', next);
+        syncIcon();
+      };
+    })();
+
+    function getCart() {
+      try { return JSON.parse(localStorage.getItem(CART_KEY) || '{}'); } catch { return {}; }
+    }
+    function saveCart(cart) {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      render();
+    }
+
+    async function loadAddresses() {
+      try {
+        const res = await fetch('/accounts/api/addresses/');
+        if (res.ok) {
+          const data = await res.json();
+          addresses = data.addresses || [];
+          if (!selectedAddrId && addresses.length) {
+            selectedAddrId = addresses[0].id;
+            draftTitle = addresses[0].title;
+            draftText = addresses[0].full_address;
+          }
+        }
+      } catch (e) {}
+    }
+
+    // انتخاب عنوان آدرس از لیست پیشنهادی و پر کردن خودکار نشانی
+    function chooseSuggestedAddress(id) {
+      const found = addresses.find(a => a.id === id);
+      if (!found) return;
+      selectedAddrId = found.id;
+      draftTitle = found.title;
+      draftText = found.full_address;
+      showTitleSuggestions = false;
+      render();
+    }
+
+    // ذخیره خودکار آدرس هنگام رفتن از مرحله ۲ به ۳
+    async function confirmAddressAndContinue() {
+      const titleInput = document.getElementById('newTitle');
+      const textInput = document.getElementById('newText');
+      const saveCheck = document.getElementById('saveAddrCheck');
+
+      if (titleInput) draftTitle = titleInput.value.trim();
+      if (textInput) draftText = textInput.value.trim();
+      if (saveCheck) draftSave = saveCheck.checked;
+
+      if (!draftText) {
+        alert('لطفاً نشانی دقیق تحویل را وارد کنید یا یکی از آدرس‌های ذخیره‌شده را انتخاب نمایید.');
+        return;
+      }
+
+      // اگر آدرس انتخاب‌شده فعلی دقیقاً با متن تایپ‌شده یکی است، مستقیم ادامه بده
+      const existing = addresses.find(a => a.id === selectedAddrId && a.full_address === draftText);
+      if (existing) {
+        step = 'pay';
+        render();
+        return;
+      }
+
+      const finalTitle = draftTitle || 'آدرس تحویل';
+
+      if (draftSave) {
+        const res = await fetch('/accounts/api/addresses/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+          body: JSON.stringify({ title: finalTitle, full_address: draftText }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          addresses.unshift(data.address);
+          selectedAddrId = data.address.id;
+          draftTitle = data.address.title;
+          draftText = data.address.full_address;
+        } else {
+          alert('خطا در ذخیره آدرس در حساب کاربری');
+          return;
+        }
+      } else {
+        // آدرس موقت فقط برای همین سفارش
+        const tempId = 'temp-' + Date.now();
+        addresses.unshift({ id: tempId, title: finalTitle, full_address: draftText });
+        selectedAddrId = tempId;
+      }
+
+      step = 'pay';
+      render();
+    }
+
+    async function payNow() {
+      const items = Object.values(getCart());
+      const validAddr = addresses.find(a => a.id === selectedAddrId && !String(a.id).startsWith('temp-'));
+      if (!items.length) {
+        showNotice('سبد خرید شما خالی است.', 'error');
+        step = 'cart';
+        render();
+        return;
+      }
+      if (!validAddr) {
+        showNotice('تا زمانی که آدرس معتبر در حساب کاربری ذخیره نشود، امکان ثبت نهایی سفارش وجود ندارد.', 'error');
+        step = 'address';
+        render();
+        return;
+      }
+      const res = await fetch('/accounts/api/orders/create/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({ address_id: selectedAddrId, items }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'خطا در ثبت سفارش');
+        return;
+      }
+      localStorage.removeItem(CART_KEY);
+      alert(`سفارش شما با شماره #${data.order_id} با موفقیت ثبت شد!`);
+      window.location.href = '/accounts/customer-panel/';
+    }
+
+    function editQty(sku, delta) {
+      const cart = getCart();
+      if (!cart[sku]) return;
+      cart[sku].qty += delta;
+      if (cart[sku].qty <= 0) delete cart[sku];
+      saveCart(cart);
+    }
+    function removeItem(sku) {
+      const cart = getCart();
+      delete cart[sku];
+      saveCart(cart);
+    }
+    async function go(s) {
+      if (s === 'pay') {
+        const hasValidSaved = addresses.some(a => a.id === selectedAddrId && !String(a.id).startsWith('temp-'));
+        if (step === 'address') {
+          await confirmAddressAndContinue();
+          return;
+        }
+        if (!hasValidSaved) {
+          step = 'address';
+          render();
+          showNotice('ابتدا باید یک آدرس معتبر وارد و ذخیره کنید.', 'error');
+          return;
+        }
+      }
+      step = s;
+      if (s === 'address' && !addresses.length) await loadAddresses();
+      render();
+    }
+
+    function onTitleFocus() {
+      showTitleSuggestions = true;
+      const box = document.getElementById('addrSuggestBox');
+      if (box) box.style.display = 'flex';
+    }
+    function onTitleInput(el) {
+      draftTitle = el.value;
+      selectedAddrId = null;
+      showTitleSuggestions = true;
+      const box = document.getElementById('addrSuggestBox');
+      if (!box) return;
+      const q = el.value.trim().toLowerCase();
+      const filtered = q ? addresses.filter(a => (a.title || '').toLowerCase().includes(q)) : addresses;
+      box.innerHTML = filtered.map(a =>
+        `<span class="addr-suggest-chip" onmousedown="chooseSuggestedAddress(${JSON.stringify(a.id)})"><i class="bi bi-geo-alt-fill"></i> ${a.title}</span>`
+      ).join('');
+      box.style.display = filtered.length ? 'flex' : 'none';
+    }
+    function onTextInput(el) {
+      draftText = el.value;
+    }
+
+    function buildReceipt(items, total, totalQty, shipping) {
+      const payable = total + shipping;
+      let actionBtn = '';
+      if (step === 'cart') {
+        actionBtn = `<button type="button" onclick="go('address')" class="btn-anb-primary">ادامه و انتخاب آدرس <i class="bi bi-arrow-left"></i></button>`;
+      } else if (step === 'address') {
+        actionBtn = `<button type="button" onclick="confirmAddressAndContinue()" class="btn-anb-primary">تأیید آدرس و ادامه <i class="bi bi-arrow-left"></i></button>`;
+      } else {
+        actionBtn = `<button type="button" onclick="payNow()" class="btn-anb-success"><i class="bi bi-shield-check"></i> پرداخت و ثبت نهایی</button>`;
+      }
+
+      const miniList = items.map(i => `
+        <div class="receipt-mini-row">
+          <span class="text-truncate" style="max-width:190px;">${i.name} × ${i.qty}</span>
+          <span>${fmt(i.price * i.qty)}</span>
+        </div>
+      `).join('');
+
+      const today = new Date().toLocaleDateString('fa-IR');
+
+      return `
+        <aside class="receipt-card">
+          <div class="receipt-header">
+            <div class="receipt-brand">فیش خرید فروشگاه انبارینو</div>
+            <div class="receipt-sub">${today} • رسید سفارش مشتری</div>
+          </div>
+          <div class="receipt-body">
+            <div class="receipt-mini-items">${miniList}</div>
+            <div class="receipt-divider"></div>
+            <div class="receipt-row">
+              <span>تعداد کل کالاها</span>
+              <strong>${fmt(totalQty)} عدد (${items.length} قلم)</strong>
+            </div>
+            <div class="receipt-row">
+              <span>جمع اقلام</span>
+              <strong>${fmt(total)} تومان</strong>
+            </div>
+            <div class="receipt-row">
+              <span>هزینه ارسال</span>
+              <strong style="color:${shipping === 0 ? 'var(--green)' : 'var(--ink)'};">${shipping === 0 ? 'رایگان' : fmt(shipping) + ' تومان'}</strong>
+            </div>
+            <div class="receipt-divider"></div>
+            <div class="receipt-total-row">
+              <span>قابل پرداخت</span>
+              <span class="amount">${fmt(payable)} تومان</span>
+            </div>
+            ${actionBtn}
+            <div class="text-center mt-2" style="font-size:0.72rem; color:var(--muted);">
+              <i class="bi bi-lock-fill"></i> پرداخت امن و ارسال سریع به آدرس منتخب
+            </div>
+            <div class="receipt-barcode" aria-hidden="true"></div>
+          </div>
+          <div class="receipt-edge"></div>
+        </aside>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById('cartApp');
+      const items = Object.values(getCart());
+      const total = items.reduce((s, i) => s + (i.price * i.qty), 0);
+      const totalQty = items.reduce((s, i) => s + i.qty, 0);
+      const shipping = total >= 500000 ? 0 : 35000;
+
+      // مراحل کاملاً کلیک‌پذیر برای برگشت به هر بخش
+      const stepsHtml = `
+        <div class="step-bar">
+          <span class="step-pill ${step === 'cart' ? 'active' : 'done'}" onclick="go('cart')"><i class="bi bi-cart3"></i> ۱. سبد خرید</span>
+          <i class="bi bi-arrow-left" style="color:var(--muted);"></i>
+          <span class="step-pill ${step === 'address' ? 'active' : (step === 'pay' ? 'done' : '')}" onclick="go('address')"><i class="bi bi-geo-alt"></i> ۲. آدرس تحویل</span>
+          <i class="bi bi-arrow-left" style="color:var(--muted);"></i>
+          <span class="step-pill ${step === 'pay' ? 'active' : ''}" onclick="go('pay')"><i class="bi bi-receipt"></i> ۳. تأیید و پرداخت</span>
+        </div>
+      `;
+
+      if (!items.length) {
+        app.innerHTML = stepsHtml + `
+          <div class="items-panel text-center py-5 mx-auto" style="max-width:600px;">
+            <div style="font-size:3rem; color:var(--orange); margin-bottom:12px;"><i class="bi bi-bag-x"></i></div>
+            <p class="fw-bold mb-4" style="color:var(--muted);">سبد خرید شما فعلاً خالی است.</p>
+            <a href="/accounts/customer-panel/" class="btn-anb-primary" style="max-width:240px; margin:0 auto; text-decoration:none;">مشاهده محصولات فروشگاه</a>
+          </div>
+        `;
+        return;
+      }
+
+      let leftPanel = '';
+
+      if (step === 'cart') {
+        const rows = items.map(i => {
+          const imgPath = `/static/images/products/${String(i.sku || '').toLowerCase()}.jpg`;
+          return `
+            <div class="cart-item-card">
+              <img src="${imgPath}" alt="${i.name}" class="item-thumb" onerror="this.style.visibility='hidden'">
+              <div class="item-info">
+                <div class="fw-bold fs-6">${i.name}</div>
+                <div class="item-meta">
+                  <span class="sku-tag">${i.sku}</span>
+                  ${i.unit ? `<span>• ${i.unit}</span>` : ''}
+                  <span>• واحد: ${fmt(i.price)} تومان</span>
+                </div>
+                <div class="small mt-2" style="color:var(--green); font-weight:600;">
+                  <i class="bi bi-check-circle-fill"></i> موجود و آماده ارسال
+                </div>
+              </div>
+              <div class="item-controls">
+                <div class="line-price">${fmt(i.price * i.qty)} <span class="small fw-normal" style="color:var(--muted);">تومان</span></div>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="qty-box">
+                    <button type="button" onclick="editQty('${i.sku}', 1)">+</button>
+                    <span class="px-2 fw-bold">${i.qty}</span>
+                    <button type="button" onclick="editQty('${i.sku}', -1)">−</button>
+                  </div>
+                  <button type="button" onclick="removeItem('${i.sku}')" class="btn btn-sm btn-outline-danger rounded-3" title="حذف کالا">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        leftPanel = `
+          <section class="items-panel">
+            <div class="d-flex align-items-center justify-content-between pb-3 mb-1" style="border-bottom:1px solid var(--border);">
+              <h2 class="h6 fw-bold mb-0"><i class="bi bi-basket2-fill" style="color:var(--orange);"></i> اقلام سبد خرید شما</h2>
+              <span class="sku-tag">${items.length} قلم کالا</span>
+            </div>
+            ${rows}
+          </section>
+        `;
+      } else if (step === 'address') {
+        const suggestChips = addresses.map(a =>
+          `<span class="addr-suggest-chip" onmousedown="chooseSuggestedAddress(${JSON.stringify(a.id)})"><i class="bi bi-geo-alt-fill"></i> ${a.title}</span>`
+        ).join('');
+
+        leftPanel = `
+          <section class="items-panel">
+            <div class="d-flex align-items-center justify-content-between pb-3 mb-3" style="border-bottom:1px solid var(--border);">
+              <h2 class="h6 fw-bold mb-0"><i class="bi bi-geo-alt-fill" style="color:var(--orange);"></i> اطلاعات آدرس تحویل</h2>
+              <button type="button" onclick="go('cart')" class="btn-anb-outline" style="height:34px; font-size:0.78rem;">بازگشت به سبد</button>
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label small fw-bold mb-1">عنوان آدرس (مثلاً: منزل، محل کار):</label>
+              <input id="newTitle" class="anb-input" value="${draftTitle.replace(/"/g, '&quot;')}"
+                onfocus="onTitleFocus()" oninput="onTitleInput(this)"
+                placeholder="عنوان آدرس را بنویسید یا از پیشنهادهای ذخیره‌شده انتخاب کنید...">
+              <div id="addrSuggestBox" class="addr-suggest-box" style="display:${(showTitleSuggestions && addresses.length) ? 'flex' : 'none'};">
+                ${suggestChips}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold mb-1">نشانی دقیق:</label>
+              <textarea id="newText" class="anb-input" rows="3" oninput="onTextInput(this)"
+                placeholder="استان، شهر، خیابان، پلاک، واحد...">${draftText}</textarea>
+            </div>
+
+            <label class="d-flex align-items-center gap-2 mt-1" style="cursor:pointer; user-select:none; font-size:0.84rem; color:var(--ink);">
+              <input type="checkbox" id="saveAddrCheck" ${draftSave ? 'checked' : ''} onchange="draftSave=this.checked"
+                style="width:17px; height:17px; accent-color:var(--orange); cursor:pointer;">
+              <span>ذخیره این آدرس در حساب کاربری برای خریدهای بعدی</span>
+            </label>
+          </section>
+        `;
+      } else {
+        const activeAddr = addresses.find(a => a.id === selectedAddrId);
+        const showTitle = activeAddr ? activeAddr.title : (draftTitle || 'آدرس تحویل');
+        const showText = activeAddr ? activeAddr.full_address : draftText;
+
+        leftPanel = `
+          <section class="items-panel">
+            <div class="d-flex align-items-center justify-content-between pb-3 mb-3" style="border-bottom:1px solid var(--border);">
+              <h2 class="h6 fw-bold mb-0"><i class="bi bi-clipboard2-check-fill" style="color:var(--orange);"></i> بازبینی نهایی سفارش</h2>
+              <button type="button" onclick="go('address')" class="btn-anb-outline" style="height:34px; font-size:0.78rem;">ویرایش آدرس</button>
+            </div>
+            <div class="addr-card selected mb-3" style="cursor:default;">
+              <div class="small fw-bold mb-1"><i class="bi bi-geo-alt-fill" style="color:var(--orange);"></i> آدرس تحویل:</div>
+              <div class="small">${showText ? (showTitle + ' — ' + showText) : 'آدرسی وارد نشده است'}</div>
+            </div>
+            <div class="small fw-bold mb-2" style="color:var(--muted);">اقلام سفارش:</div>
+            ${items.map(i => `
+              <div class="d-flex justify-content-between py-2 small" style="border-bottom:1px dashed var(--border);">
+                <span>${i.name} × ${i.qty}</span>
+                <strong>${fmt(i.price * i.qty)} تومان</strong>
+              </div>
+            `).join('')}
+          </section>
+        `;
+      }
+
+      app.innerHTML = stepsHtml + `
+        <div class="checkout-grid">
+          ${leftPanel}
+          ${buildReceipt(items, total, totalQty, shipping)}
+        </div>
+      `;
+    }
+
+    loadAddresses().then(render);
+  </script>
+</body>
+</html>
+
+
+

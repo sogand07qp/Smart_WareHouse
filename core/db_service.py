@@ -238,3 +238,102 @@ def get_proactive_transfer_suggestions(days_ahead=30):
             })
     return suggestions
 
+# ===========================
+# ۸. دریافت اطلاعات کامل محصولات برای ویترین فروشگاه (متصل به دیتابیس + FEFO)
+# ===========================
+def get_storefront_products():
+    """
+    خواندن خودکار اطلاعات محصولات برای ویترین فروشگاه:
+    نام واقعی جدول بچ‌ها (در صورت وجود) را از INFORMATION_SCHEMA پیدا می‌کند
+    تا هیچ‌گاه خطای Invalid object name رخ ندهد.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT TABLE_NAME, COLUMN_NAME
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = 'dbo'
+        """)
+        tables = {}
+        for tbl, col in cursor.fetchall():
+            tables.setdefault(tbl, {})[col.lower()] = col
+
+        p_cols = tables.get('Products', {})
+        if not p_cols:
+            return []
+
+        def pick(col_map, *candidates):
+            for c in candidates:
+                if c.lower() in col_map:
+                    return col_map[c.lower()]
+            return None
+
+        price_col = pick(p_cols, 'UnitPrice', 'Price', 'SalePrice', 'RetailPrice')
+        maker_col = pick(p_cols, 'Manufacturer', 'Brand', 'SupplierName', 'CompanyName')
+
+        price_expr = f"p.[{price_col}]" if price_col else "NULL"
+        maker_expr = f"p.[{maker_col}]" if maker_col else "NULL"
+
+        # پیدا کردن خودکار جدول بچ‌ها (هر جدولی غیر از Products که ProductID و تاریخ انقضا داشته باشد)
+        batch_table = None
+        prod_date_col = None
+        exp_date_col = None
+        avail_col = None
+        batch_id_col = None
+
+        for tbl_name, col_map in tables.items():
+            if tbl_name.lower() == 'products':
+                continue
+            if 'productid' in col_map:
+                exp_c = pick(col_map, 'ExpirationDate', 'ExpiryDate', 'ExpDate')
+                if exp_c:
+                    batch_table = tbl_name
+                    exp_date_col = exp_c
+                    prod_date_col = pick(col_map, 'ProductionDate', 'ManufactureDate', 'ProdDate', 'CreatedAt')
+                    avail_col = pick(col_map, 'AvailableQty', 'Qty', 'Quantity', 'StockQty')
+                    batch_id_col = pick(col_map, 'BatchID', 'ID')
+                    break
+
+        if batch_table:
+            prod_expr = f"b.[{prod_date_col}]" if prod_date_col else "NULL"
+            exp_expr = f"b.[{exp_date_col}]" if exp_date_col else "NULL"
+            avail_expr = f"b.[{avail_col}]" if avail_col else "0"
+            order_col = exp_date_col or batch_id_col or 'ProductID'
+
+            query = f"""
+                SELECT
+                    p.ProductID,
+                    p.SKU,
+                    p.ProductName,
+                    {price_expr} AS UnitPrice,
+                    {maker_expr} AS Manufacturer,
+                    {prod_expr} AS ProductionDate,
+                    {exp_expr} AS ExpirationDate,
+                    {avail_expr} AS AvailableQty
+                FROM dbo.Products p
+                OUTER APPLY (
+                    SELECT TOP 1 *
+                    FROM dbo.[{batch_table}] b
+                    WHERE b.ProductID = p.ProductID
+                    ORDER BY b.[{order_col}] ASC
+                ) b
+                ORDER BY p.ProductID ASC
+            """
+        else:
+            # اگر جدول بچ مجزایی نبود، مستقیم از خود Products می‌خواند
+            query = f"""
+                SELECT
+                    p.ProductID,
+                    p.SKU,
+                    p.ProductName,
+                    {price_expr} AS UnitPrice,
+                    {maker_expr} AS Manufacturer,
+                    NULL AS ProductionDate,
+                    NULL AS ExpirationDate,
+                    0 AS AvailableQty
+                FROM dbo.Products p
+                ORDER BY p.ProductID ASC
+            """
+
+        cursor.execute(query)
+        columns = [c[0] for c in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]

@@ -1,207 +1,898 @@
 ﻿{% extends "base_panel.html" %}
 {% block title %}پنل ادمین کل | انبارینو{% endblock %}
-{% block page_title %}پنل مدیر ارشد سیستم (امنیت و بحران){% endblock %}
-{% block page_subtitle %}مدیریت کاربران و نقش‌ها (RBAC)، سلامت دیتابیس و لاگ‌های حسابرسی{% endblock %}
+{% block page_title %}پنل مدیر ارشد سیستم{% endblock %}
+{% block page_subtitle %}مدیریت کاربران و نقش‌ها (RBAC) و شبکه انبارهای فعال{% endblock %}
 
 {% block sidebar_title %}منوی مدیر ارشد سیستم{% endblock %}
 {% block sidebar_nav %}
-<button type="button" class="sidebar-link active" onclick="showRoleTab('tab-ad-health', this)">
-    <i class="bi bi-database-check"></i><span>سلامت سیستم</span>
-</button>
+
 <button type="button" class="sidebar-link" onclick="showRoleTab('tab-ad-users', this)">
     <i class="bi bi-person-gear"></i><span>کاربران و نقش‌ها (RBAC)</span>
 </button>
 <button type="button" class="sidebar-link" onclick="showRoleTab('tab-ad-logs', this)">
-    <i class="bi bi-journal-text"></i><span>لاگ‌های SLA و گردش‌ها</span>
+    <i class="bi bi-journal-text"></i><span>شبکه انبارها و دیاگرام</span>
 </button>
 {% endblock %}
 
 {% block content %}
-<!-- تب ۱: سلامت سیستم -->
-<div class="role-tab-pane active" id="tab-ad-health">
+<!-- تب ۲: مدیریت مجزای پرسنل و مشتریان (UI تمیز و اصلاح‌شده) -->
+<div class="role-tab-pane" id="tab-ad-users">
+    <style>
+        .rbac-main-switch .btn-switch {
+            border-radius: 10px; font-weight: 600; padding: 9px 18px; font-size: .9rem;
+            border: 1px solid #e2e8f0; background: #fff; color: #475569; transition: all .18s ease;
+        }
+        .rbac-main-switch .btn-switch:hover { background: #f8fafc; border-color: #cbd5e1; }
+        .rbac-main-switch .btn-switch.active {
+            background: #ea580c; color: #fff; border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(234, 88, 12, .22);
+        }
+        .rbac-role-pill {
+            border-radius: 999px; font-size: .82rem; font-weight: 500;
+            padding: 5px 12px; border: 1px solid #e2e8f0; background: #fff; color: #475569;
+            transition: all .15s ease;
+        }
+        .rbac-role-pill:hover { background: #f1f5f9; }
+        .rbac-role-pill.active {
+            background: #1e293b; color: #fff; border-color: #1e293b;
+        }
+        .rbac-table tbody tr.rbac-row {
+            cursor: pointer; transition: background .15s ease; border-bottom: 1px solid #f1f5f9;
+        }
+        .rbac-table tbody tr.rbac-row:hover td { background: #f8fafc !important; }
+        .rbac-table tbody tr.rbac-row.selected-row td {
+            background: #fff7ed !important;
+            color: #1e293b !important;
+        }
+        .rbac-table tbody tr.rbac-row.selected-row td:first-child {
+            border-right: 4px solid #ea580c !important;
+        }
+        .rbac-detail-card {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+            padding: 20px; position: sticky; top: 16px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
+        }
+        .rbac-info-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 0; border-bottom: 1px dashed #f1f5f9; font-size: .88rem;
+        }
+        .rbac-info-row:last-child { border-bottom: none; }
+        .wh-chip {
+            display: inline-block; background: #f8fafc; color: #c2410c;
+            border: 1px solid #fed7aa; border-radius: 8px;
+            padding: 3px 9px; font-size: .78rem; margin: 2px; font-weight: 500;
+        }
+        .rbac-btn-orange {
+            background: #ea580c; color: #fff; border: none; font-weight: 600;
+        }
+        .rbac-btn-orange:hover { background: #c2410c; color: #fff; }
+    </style>
+
+    <!-- نوار بالا: سوئیچ بخش پرسنل / مشتریان + دکمه‌های عملیات -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex gap-2 rbac-main-switch">
+            <button type="button" class="btn-switch active" id="secStaffBtn" onclick="switchRbacSection('staff')">
+                <i class="bi bi-people-fill me-1"></i> بخش پرسنل
+                <span class="badge rounded-pill bg-white text-dark ms-1" id="cnt-staff">0</span>
+            </button>
+            <button type="button" class="btn-switch" id="secCustBtn" onclick="switchRbacSection('customers')">
+                <i class="bi bi-bag-check-fill me-1"></i> بخش مشتریان
+                <span class="badge rounded-pill bg-light text-dark ms-1" id="cnt-customers">0</span>
+            </button>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-success rounded-3 px-3" onclick="exportRbacCsv()">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> خروجی CSV
+            </button>
+            <button type="button" class="btn btn-sm rbac-btn-orange rounded-3 px-3" onclick="openRbacModal()">
+                <i class="bi bi-plus-lg me-1"></i> افزودن کاربر جدید
+            </button>
+        </div>
+    </div>
+
     <div class="row g-3">
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div>
-                    <div class="stat-label">وضعیت اتصال دیتابیس</div>
-                    <div class="stat-value" style="font-size: 1.05rem;">{{ db_status }}</div>
+        <!-- ستون راست: لیست کاربران و فیلترها -->
+        <div class="col-lg-8">
+            <div class="surface-card border rounded-4 overflow-hidden">
+                <div class="p-3 bg-white border-bottom">
+                    <div class="d-flex flex-wrap gap-2 mb-3" id="rbacRoleTabs"></div>
+                    <div class="row g-2">
+                        <div class="col-md-8">
+                            <input type="text" id="rbacSearchInput" class="form-control form-control-sm rounded-3"
+                                   placeholder="جستجو بر اساس نام، شماره تماس، انبار یا بخش...">
+                        </div>
+                        <div class="col-md-4">
+                            <select id="rbacStatusFilter" class="form-select form-select-sm rounded-3">
+                                <option value="all">همه وضعیت‌ها</option>
+                                <option value="active">فقط فعال</option>
+                                <option value="inactive">فقط غیرفعال</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
-                <span class="stat-icon {% if 'خطا' in db_status %}red{% else %}green{% endif %}">
-                    <i class="bi bi-database-check"></i>
+                <div class="table-responsive">
+                    <table class="table rbac-table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-secondary">
+                                <th class="py-3 ps-3">کد و نام</th>
+                                <th class="py-3">نقش</th>
+                                <th class="py-3" id="thWarehouse">انبار فعال</th>
+                                <th class="py-3">شماره تماس</th>
+                                <th class="py-3 text-center">وضعیت</th><th class="py-3 text-center">عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rbacUsersTbody">
+                            <tr><td colspan="6" class="text-center py-4 text-muted">در حال دریافت اطلاعات...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ستون چپ: پنل جزئیات، وضعیت و عملیات -->
+        <div class="col-lg-4">
+            <div class="rbac-detail-card" id="rbacDetailPanel">
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-person-badge fs-1 d-block mb-2 opacity-50"></i>
+                    روی یک ردیف کلیک کنید تا جزئیات و عملیات نمایش داده شود.
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+<!-- مودال افزودن / ویرایش کاربر -->
+<div class="modal fade" id="rbacUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold fs-6" id="rbacModalTitle">افزودن کاربر جدید</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rbacEditId">
+                <div class="row g-2">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">نام و نام خانوادگی</label>
+                        <input type="text" id="rbacFullName" class="form-control form-control-sm rounded-3">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">شماره موبایل (09...)</label>
+                        <input type="text" id="rbacPhone" class="form-control form-control-sm font-monospace rounded-3" maxlength="11" dir="ltr">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">ایمیل</label>
+                        <input type="email" id="rbacEmail" class="form-control form-control-sm rounded-3" dir="ltr">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">نقش سازمانی</label>
+                        <select id="rbacRoleSelect" class="form-select form-select-sm rounded-3">
+                            <option value="SuperAdmin">ادمین کل</option>
+                            <option value="HQManager">مدیر کل (HQ)</option>
+                            <option value="BranchManager">مدیر شعبه</option>
+                            <option value="Courier">پیک</option>
+                            <option value="Customer">مشتری</option>
+                            <option value="RetailCustomer">مشتری عادی</option>
+                            <option value="WholesaleCustomer">مشتری عمده</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">انبار فعال (پرسنل)</label>
+                        <input type="text" id="rbacActiveWh" class="form-control form-control-sm rounded-3" placeholder="مثلاً انبار شرق تهران">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">بخش / دپارتمان</label>
+                        <input type="text" id="rbacDept" class="form-control form-control-sm rounded-3" placeholder="مثلاً مدیریت شعبه شرق">
+                    </div>
+                    <div class="col-12 mb-2">
+                        <label class="form-label small fw-semibold">انبارهای دارای دسترسی (با کاما جدا کنید)</label>
+                        <input type="text" id="rbacAccWh" class="form-control form-control-sm rounded-3" placeholder="انبار مرکزی, انبار شرق, انبار غرب">
+                    </div>
+                    <div class="col-12 mb-2">
+                        <label class="form-label small fw-semibold">رمز عبور جدید (اختیاری در ویرایش)</label>
+                        <input type="password" id="rbacPassword" class="form-control form-control-sm rounded-3" dir="ltr" placeholder="حداقل ۶ کاراکتر">
+                    </div>
+                </div>
+                <div class="mt-2 p-2 bg-light rounded-3 d-flex justify-content-between align-items-center">
+                    <label class="form-check-label small fw-semibold mb-0" for="rbacIsActive">وضعیت حساب کاربری (فعال / غیرفعال)</label>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="rbacIsActive" checked style="cursor:pointer;">
+                    </div>
+                </div>
+                <div id="rbacModalError" class="text-danger small mt-2"></div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" data-bs-dismiss="modal">انصراف</button>
+                <button type="button" class="btn btn-sm rbac-btn-orange rounded-3 px-4" onclick="saveRbacUser()">ذخیره تغییرات</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    let currentSection = 'staff';
+    let currentRole = 'all';
+    let cachedUsers = [];
+    let selectedUserId = null;
+
+    const staffTabs = [
+        { key: 'all', label: 'همه پرسنل' },
+        { key: 'SuperAdmin', label: 'ادمین کل' },
+        { key: 'HQManager', label: 'مدیر کل' },
+        { key: 'BranchManager', label: 'مدیر شعبه' },
+        { key: 'Courier', label: 'پیک' },
+    ];
+    const custTabs = [
+        { key: 'all', label: 'همه مشتریان' },
+        { key: 'Customer', label: 'مشتری' },
+        { key: 'RetailCustomer', label: 'مشتری عادی' },
+        { key: 'WholesaleCustomer', label: 'مشتری عمده' },
+    ];
+
+    function renderRoleTabs(counts = {}) {
+        const container = document.getElementById('rbacRoleTabs');
+        const list = currentSection === 'staff' ? staffTabs : custTabs;
+        container.innerHTML = list.map(t => {
+            const cnt = t.key === 'all' ? (counts[currentSection] ?? 0) : (counts[t.key] ?? 0);
+            return `
+                <button type="button" class="rbac-role-pill ${currentRole === t.key ? 'active' : ''}"
+                        onclick="setRbacRole('${t.key}')">
+                    ${t.label} <span class="badge rounded-pill ${currentRole === t.key ? 'bg-light text-dark' : 'bg-secondary-subtle text-dark'} ms-1">${cnt}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    window.switchRbacSection = function (sec) {
+        currentSection = sec;
+        currentRole = 'all';
+        selectedUserId = null;
+        document.getElementById('secStaffBtn').classList.toggle('active', sec === 'staff');
+        document.getElementById('secCustBtn').classList.toggle('active', sec === 'customers');
+        document.getElementById('thWarehouse').textContent = sec === 'staff' ? 'انبار فعال' : 'ایمیل';
+        loadRbacUsers();
+    };
+
+    window.setRbacRole = function (roleKey) {
+        currentRole = roleKey;
+        loadRbacUsers();
+    };
+
+    window.selectRbacUser = function (userId) {
+        selectedUserId = userId;
+        document.querySelectorAll('.rbac-row').forEach(r => r.classList.toggle('selected-row', Number(r.dataset.id) === userId));
+        const u = cachedUsers.find(x => x.id === userId);
+        const panel = document.getElementById('rbacDetailPanel');
+        if (!u || !panel) return;
+
+        const whChips = (u.accessible_warehouses && u.accessible_warehouses !== '—')
+            ? u.accessible_warehouses.split(',').map(w => `<span class="wh-chip">${w.trim()}</span>`).join('')
+            : '<span class="text-muted small">—</span>';
+
+        const staffExtra = u.is_staff_section ? `
+            <div class="rbac-info-row"><span class="text-muted">انبار فعال:</span><strong>${u.active_warehouse}</strong></div>
+            <div class="rbac-info-row"><span class="text-muted">بخش / دپارتمان:</span><strong>${u.department}</strong></div>
+            <div class="mt-3">
+                <span class="text-muted small d-block mb-1">انبارهای دارای دسترسی:</span>
+                <div>${whChips}</div>
+            </div>
+        ` : '';
+
+        panel.innerHTML = `
+            <div class="d-flex justify-content-between align-items-start mb-3 pb-2 border-bottom">
+                <div>
+                    <h5 class="fw-bold mb-1 text-dark">${u.full_name}</h5>
+                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle">${u.role_label}</span>
+                </div>
+                <span class="badge ${u.is_active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'}">
+                    ${u.is_active ? 'فعال' : 'غیرفعال'}
                 </span>
             </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div>
-                    <div class="stat-label">تعداد کل کاربران</div>
-                    <div class="stat-value">{{ total_users }}</div>
-                </div>
-                <span class="stat-icon slate"><i class="bi bi-people"></i></span>
+            <div class="rbac-info-row"><span class="text-muted">شماره تماس:</span><strong class="font-monospace" dir="ltr">${u.phone}</strong></div>
+            <div class="rbac-info-row"><span class="text-muted">ایمیل:</span><span class="small">${u.email}</span></div>
+            <div class="rbac-info-row"><span class="text-muted">کد کاربری:</span><span class="font-monospace">${u.code}</span></div>
+            ${staffExtra}
+            <div class="d-grid gap-2 mt-4">
+                <a href="${u.panel_url}" class="btn btn-sm btn-outline-primary rounded-3">
+                    <i class="bi bi-box-arrow-in-left me-1"></i> ورود امن به پنل
+                </a>
+                <button type="button" class="btn btn-sm rbac-btn-orange rounded-3" onclick="openRbacModal(${u.id})">
+                    <i class="bi bi-pencil-square me-1"></i> ویرایش اطلاعات و وضعیت
+                </button>
+                ${u.is_owner ? '' : `
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-3" onclick="deleteRbacUser(${u.id}, '${u.full_name}')">
+                        <i class="bi bi-trash me-1"></i> حذف از دیتابیس
+                    </button>
+                `}
             </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div>
-                    <div class="stat-label">مجموع نقض‌های SLA</div>
-                    <div class="stat-value">{{ total_breaches }}</div>
-                </div>
-                <span class="stat-icon orange"><i class="bi bi-exclamation-triangle"></i></span>
-            </div>
-        </div>
-    </div>
-</div>
+        `;
+    };
 
-<!-- تب ۲: کاربران و نقش‌ها -->
-<div class="role-tab-pane" id="tab-ad-users">
-    <div class="surface-card">
-        <div class="surface-card-header">
-            <h2 class="surface-card-title"><i class="bi bi-person-gear"></i> مدیریت کاربران و نقش‌ها</h2>
-            <span class="badge rounded-pill badge-soft-slate">{{ total_users }} کاربر</span>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-clean table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>نام کاربری</th>
-                        <th>نام و نام خانوادگی</th>
-                        <th>وضعیت</th>
-                        <th>نقش فعلی</th>
-                        <th>تغییر نقش</th>
-                        <th>عملیات</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for u in users %}
-                    <tr>
-                        <td class="text-muted">{{ u.id }}</td>
-                        <td class="fw-bold"><code>{{ u.username }}</code></td>
-                        <td>{{ u.get_full_name|default:"—" }}</td>
-                        <td>
-                            {% if u.is_active %}
-                                <span class="badge rounded-pill badge-soft-green">فعال</span>
-                            {% else %}
-                                <span class="badge rounded-pill badge-soft-red">غیرفعال</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if u.is_superuser %}
-                                <span class="badge rounded-pill badge-soft-orange">ادمین کل</span>
-                            {% elif u.groups.first %}
-                                <span class="badge rounded-pill badge-soft-slate">{{ u.groups.first.name }}</span>
-                            {% else %}
-                                <span class="text-muted small">بدون نقش</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <form method="post" class="d-flex align-items-center gap-2">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="change_role">
-                                <input type="hidden" name="user_id" value="{{ u.id }}">
-                                <select name="new_role" class="form-select form-select-sm" style="min-width: 145px;">
-                                    {% for role_key, role_label in all_roles %}
-                                        <option value="{{ role_key }}" {% if u.groups.first and u.groups.first.name == role_key %}selected{% endif %}>
-                                            {{ role_label }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                                <button type="submit" class="btn btn-orange btn-sm text-nowrap">ذخیره نقش</button>
-                            </form>
-                        </td>
-                        <td>
-                            {% if u.id != request.user.id %}
-                            <form method="post">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="toggle_active">
-                                <input type="hidden" name="user_id" value="{{ u.id }}">
-                                <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %} rounded-3 text-nowrap">
-                                    {% if u.is_active %}غیرفعال کردن{% else %}فعال کردن{% endif %}
-                                </button>
-                            </form>
-                            {% else %}
-                                <span class="text-muted small">حساب جاری</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="7" class="text-center text-muted py-4">کاربری یافت نشد.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+    window.loadRbacUsers = async function () {
+        const q = (document.getElementById('rbacSearchInput')?.value || '').trim();
+        const status = document.getElementById('rbacStatusFilter')?.value || 'all';
+        const params = new URLSearchParams({ section: currentSection, role: currentRole, status, q });
+
+        try {
+            const res = await fetch('/accounts/api/rbac/users/?' + params.toString());
+            const data = await res.json();
+            if (!res.ok || !data.ok) return;
+
+            cachedUsers = data.users;
+            if (data.role_counts) {
+                document.getElementById('cnt-staff').textContent = data.role_counts.staff ?? 0;
+                document.getElementById('cnt-customers').textContent = data.role_counts.customers ?? 0;
+                renderRoleTabs(data.role_counts);
+            }
+
+            const tbody = document.getElementById('rbacUsersTbody');
+            if (!data.users.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">موردی یافت نشد.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.users.map(u => `
+                <tr class="rbac-row ${selectedUserId === u.id ? 'selected-row' : ''}" data-id="${u.id}" onclick="selectRbacUser(${u.id})">
+                    <td class="ps-3 py-3">
+                        <div class="fw-semibold text-dark">${u.full_name}</div>
+                        <small class="text-muted font-monospace">${u.code}</small>
+                    </td>
+                    <td><span class="badge bg-light text-dark border fw-normal">${u.role_label}</span></td>
+                    <td class="small">${currentSection === 'staff' ? u.active_warehouse : u.email}</td>
+                    <td class="font-monospace small" dir="ltr">${u.phone}</td>
+                    <td class="text-center">
+                        <span class="badge ${u.is_active ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}">
+                            ${u.is_active ? 'فعال' : 'غیرفعال'}
+                        </span>
+                    </td>
+                    <td class="text-center" onclick="event.stopPropagation();">
+                        <div class="d-inline-flex gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" onclick="openRbacModal(${u.id})" title="ویرایش">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            ${u.is_owner
+                                ? `<button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2" disabled title="حساب مالک قابل حذف نیست"><i class="bi bi-shield-lock"></i></button>`
+                                : `<button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" onclick="deleteRbacUser(${u.id}, '${u.full_name}')" title="حذف کاربر"><i class="bi bi-trash"></i></button>`
+                            }
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            if (selectedUserId && data.users.some(x => x.id === selectedUserId)) {
+                selectRbacUser(selectedUserId);
+            } else if (data.users.length) {
+                selectRbacUser(data.users[0].id);
+            }
+        } catch (err) {}
+    };
+
+    window.openRbacModal = function (userId = null) {
+        document.getElementById('rbacModalError').textContent = '';
+        if (userId) {
+            const u = cachedUsers.find(x => x.id === userId);
+            if (!u) return;
+            document.getElementById('rbacModalTitle').textContent = 'ویرایش: ' + u.full_name;
+            document.getElementById('rbacEditId').value = u.id;
+            document.getElementById('rbacFullName').value = u.full_name;
+            document.getElementById('rbacPhone').value = u.phone;
+            document.getElementById('rbacEmail').value = u.email === '—' ? '' : u.email;
+            document.getElementById('rbacRoleSelect').value = u.role_key;
+            document.getElementById('rbacActiveWh').value = u.active_warehouse === '—' ? '' : u.active_warehouse;
+            document.getElementById('rbacDept').value = u.department === '—' ? '' : u.department;
+            document.getElementById('rbacAccWh').value = u.accessible_warehouses === '—' ? '' : u.accessible_warehouses;
+            document.getElementById('rbacPassword').value = '';
+            document.getElementById('rbacIsActive').checked = u.is_active;
+        } else {
+            document.getElementById('rbacModalTitle').textContent = 'افزودن کاربر جدید';
+            document.getElementById('rbacEditId').value = '';
+            document.getElementById('rbacFullName').value = '';
+            document.getElementById('rbacPhone').value = '';
+            document.getElementById('rbacEmail').value = '';
+            document.getElementById('rbacRoleSelect').value = currentSection === 'staff' ? 'BranchManager' : 'Customer';
+            document.getElementById('rbacActiveWh').value = 'انبار مرکزی';
+            document.getElementById('rbacDept').value = '';
+            document.getElementById('rbacAccWh').value = 'انبار مرکزی';
+            document.getElementById('rbacPassword').value = '';
+            document.getElementById('rbacIsActive').checked = true;
+        }
+        new bootstrap.Modal(document.getElementById('rbacUserModal')).show();
+    };
+
+    window.saveRbacUser = async function () {
+        const editId = document.getElementById('rbacEditId').value;
+        const payload = {
+            full_name: document.getElementById('rbacFullName').value.trim(),
+            phone: document.getElementById('rbacPhone').value.trim(),
+            email: document.getElementById('rbacEmail').value.trim(),
+            role_key: document.getElementById('rbacRoleSelect').value,
+            active_warehouse: document.getElementById('rbacActiveWh').value.trim(),
+            department: document.getElementById('rbacDept').value.trim(),
+            accessible_warehouses: document.getElementById('rbacAccWh').value.trim(),
+            password: document.getElementById('rbacPassword').value,
+            is_active: document.getElementById('rbacIsActive').checked,
+        };
+        const url = editId ? `/accounts/api/rbac/users/${editId}/update/` : '/accounts/api/rbac/users/create/';
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+            document.getElementById('rbacModalError').textContent = data.error || 'خطا در ذخیره.';
+            return;
+        }
+        bootstrap.Modal.getInstance(document.getElementById('rbacUserModal')).hide();
+        loadRbacUsers();
+    };
+
+    window.deleteRbacUser = async function (userId, name) {
+        if (!confirm(`آیا کاربر «${name}» برای همیشه از دیتابیس حذف شود؟`)) return;
+        try {
+            const res = await fetch(`/accounts/api/rbac/users/${userId}/delete/`, { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                alert(data.error || 'خطا در حذف کاربر.');
+                return;
+            }
+            selectedUserId = null;
+            loadRbacUsers();
+        } catch (err) {
+            alert('خطا در برقراری ارتباط با سرور.');
+        }
+    };
+
+    window.exportRbacCsv = function () {
+        const q = (document.getElementById('rbacSearchInput')?.value || '').trim();
+        const status = document.getElementById('rbacStatusFilter')?.value || 'all';
+        window.location.href = `/accounts/api/rbac/users/export/?section=${currentSection}&role=${currentRole}&status=${status}&q=${encodeURIComponent(q)}`;
+    };
+
+    document.getElementById('rbacSearchInput')?.addEventListener('input', () => setTimeout(loadRbacUsers, 250));
+    document.getElementById('rbacStatusFilter')?.addEventListener('change', loadRbacUsers);
+
+    loadRbacUsers();
+})();
+</script>
 
 <!-- تب ۳: لاگ‌های SLA و گردش موجودی -->
-<div class="role-tab-pane" id="tab-ad-logs">
-    <div class="row g-3">
-        <div class="col-lg-6">
-            <div class="surface-card h-100">
-                <div class="surface-card-header">
-                    <h2 class="surface-card-title"><i class="bi bi-clock-history"></i> آخرین لاگ‌های نقض SLA</h2>
+<div class="role-tab-pane active" id="tab-ad-logs">
+    <style>
+        .wh-tree-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all .2s ease;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, .03);
+        }
+        .wh-tree-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, .06);
+        }
+        .wh-central-header {
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            color: #1e293b;
+            border-bottom: 2px solid #bfdbfe;
+            padding: 16px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all .15s ease;
+        }
+        .wh-central-header:hover {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        }
+        .wh-branches-wrap {
+            padding: 16px 20px 16px 20px;
+            background: #f8fafc;
+        }
+        .wh-branch-node {
+            position: relative;
+            padding-right: 26px;
+            margin-bottom: 10px;
+        }
+        .wh-branch-node:last-child {
+            margin-bottom: 0;
+        }
+        /* خط عمودی اتصال درختی */
+        .wh-branch-node::before {
+            content: "";
+            position: absolute;
+            right: 8px;
+            top: -12px;
+            bottom: 50%;
+            width: 2px;
+            background: #cbd5e1;
+        }
+        /* خط افقی اتصال به گره زیرمجموعه */
+        .wh-branch-node::after {
+            content: "";
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            width: 14px;
+            height: 2px;
+            background: #ea580c;
+        }
+        .wh-branch-item {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: .15s;
+        }
+        .wh-branch-item:hover {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+        }
+        .wh-dot-connector {
+            position: absolute;
+            right: 5px;
+            top: calc(50% - 3px);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ea580c;
+            z-index: 2;
+        }
+    </style>
+
+    <!-- آمار کلی شبکه انبارها -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="surface-card border rounded-4 p-3 d-flex justify-content-between align-items-center bg-white">
+                <div>
+                    <div class="text-muted small">کل انبارهای فعال</div>
+                    <div class="fs-4 fw-bold text-dark" id="statTotalWh">0</div>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-clean">
-                        <thead>
-                            <tr>
-                                <th>سفارش</th>
-                                <th>پیک</th>
-                                <th>تاخیر (ساعت)</th>
-                                <th>جریمه</th>
-                                <th>شدت</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for l in sla_logs %}
-                            <tr>
-                                <td>#{{ l.OrderID }}</td>
-                                <td>{{ l.CourierName|default:"—" }}</td>
-                                <td>{{ l.DelayHours }}</td>
-                                <td>{{ l.PenaltyAmount }}</td>
-                                <td><span class="badge rounded-pill badge-soft-red">{{ l.Severity }}</span></td>
-                            </tr>
-                            {% empty %}
-                            <tr><td colspan="5" class="text-center text-muted py-4">لاگی ثبت نشده است.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+                <span class="badge bg-warning-subtle text-dark p-3 rounded-3"><i class="bi bi-buildings fs-5"></i></span>
             </div>
         </div>
-        <div class="col-lg-6">
-            <div class="surface-card h-100">
-                <div class="surface-card-header">
-                    <h2 class="surface-card-title"><i class="bi bi-arrow-left-right"></i> آخرین گردش‌های موجودی</h2>
+        <div class="col-md-4">
+            <div class="surface-card border rounded-4 p-3 d-flex justify-content-between align-items-center bg-white">
+                <div>
+                    <div class="text-muted small">انبارهای مرکزی (HQ)</div>
+                    <div class="fs-4 fw-bold text-primary" id="statCentralWh">0</div>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-clean">
-                        <thead>
-                            <tr>
-                                <th>نوع</th>
-                                <th>بچ</th>
-                                <th>مبدا</th>
-                                <th>مقصد</th>
-                                <th>تعداد</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for m in movements %}
-                            <tr>
-                                <td><span class="badge rounded-pill badge-soft-slate">{{ m.MovementType }}</span></td>
-                                <td>#{{ m.BatchID }}</td>
-                                <td>{{ m.FromWarehouse|default:"—" }}</td>
-                                <td>{{ m.ToWarehouse|default:"—" }}</td>
-                                <td class="fw-bold">{{ m.Qty }}</td>
-                            </tr>
-                            {% empty %}
-                            <tr><td colspan="5" class="text-center text-muted py-4">گردشی ثبت نشده است.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                <span class="badge bg-primary-subtle text-primary p-3 rounded-3"><i class="bi bi-hdd-network fs-5"></i></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="surface-card border rounded-4 p-3 d-flex justify-content-between align-items-center bg-white">
+                <div>
+                    <div class="text-muted small">انبارهای زیرمجموعه متصل</div>
+                    <div class="fs-4 fw-bold text-success" id="statBranchWh">0</div>
                 </div>
+                <span class="badge bg-success-subtle text-success p-3 rounded-3"><i class="bi bi-diagram-3 fs-5"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- نمای درختی تعاملی انبارها (جایگزین دیاگرام SVG) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-1 fs-6"><i class="bi bi-diagram-3-fill text-warning me-1"></i> ساختار درختی و اتصالات شبکه انبارها</h5>
+            <small class="text-muted">نمایش انبارهای مرکزی (HQ) و شعبه‌های فعالِ متصل به هر کدام (متصل به دیتابیس)</small>
+        </div>
+        <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill">dbo.Warehouses • IsActive = 1</span>
+    </div>
+
+    <div id="activeWarehousesTree" class="row g-3">
+        <div class="col-12 text-center text-muted py-5 small">در حال دریافت ساختار شبکه از دیتابیس...</div>
+    </div>
+</div>
+
+<script>
+(function () {
+    window.toggleWhBranches = function (id) {
+        const el = document.getElementById('wh-branches-' + id);
+        const icon = document.getElementById('wh-icon-' + id);
+        if (!el) return;
+        const isHidden = el.style.display === 'none';
+        el.style.display = isHidden ? 'block' : 'none';
+        if (icon) icon.className = isHidden ? 'bi bi-chevron-up text-secondary' : 'bi bi-chevron-down text-secondary';
+    };
+
+    async function loadWarehouseAnalytics() {
+        const treeBox = document.getElementById('activeWarehousesTree');
+        if (!treeBox) return;
+
+        try {
+            const res = await fetch('/accounts/api/warehouses/active-tree/');
+            const data = await res.json();
+            if (!res.ok || !data.ok) return;
+
+            document.getElementById('statTotalWh').textContent = data.total_warehouses ?? 0;
+            document.getElementById('statCentralWh').textContent = data.central_count ?? 0;
+            document.getElementById('statBranchWh').textContent = data.branch_count ?? 0;
+
+            if (!data.centrals.length) {
+                treeBox.innerHTML = '<div class="col-12 text-center text-muted py-4">انبار فعالی در دیتابیس یافت نشد.</div>';
+                return;
+            }
+
+            treeBox.innerHTML = data.centrals.map(c => {
+                const branchesHtml = c.branches.length
+                    ? c.branches.map(b => `
+                        <div class="wh-branch-node">
+                            <span class="wh-dot-connector"></span>
+                            <div class="wh-branch-item" style="cursor:pointer;" onclick="openWarehouseModal(${b.id})" title="مشاهده جزئیات و ویرایش">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <div class="fw-bold text-dark" style="font-size:.9rem;">${b.name}</div>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size:.72rem;white-space:nowrap;">فعال</span>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size:.76rem;">
+                                    <span class="badge bg-light text-secondary border font-monospace">${b.code}</span>
+                                    ${b.city ? `<span><i class="bi bi-geo-alt me-1"></i>${b.city}</span>` : ''}
+                                    ${b.type ? `<span class="badge bg-light text-dark border fw-normal">${b.type}</span>` : ''}
+                                </div>
+                                <div class="pt-2 border-top d-flex justify-content-end">
+                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size:.76rem;white-space:nowrap;"
+                                            onclick="event.stopPropagation(); openWarehouseModal(${b.id});">
+                                        <i class="bi bi-pencil me-1"></i> جزئیات و ویرایش
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')
+                    : '<div class="text-muted small py-2 text-center">زیرمجموعه فعالی به این انبار متصل نیست.</div>';
+
+                return `
+                    <div class="col-lg-6 col-xl-4">
+                        <div class="wh-tree-card h-100">
+                            <div class="wh-central-header" onclick="toggleWhBranches(${c.id})">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <i class="bi bi-building text-primary fs-5"></i>
+                                        <h6 class="fw-bold mb-0 text-dark" style="cursor:pointer;" onclick="event.stopPropagation(); openWarehouseModal(${c.id});">${c.name}</h6>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-light text-primary border font-monospace" style="font-size:.72rem;">${c.code}</span>
+                                        <span class="small text-muted">${c.branches_count} زیرمجموعه متصل</span>
+                                    </div>
+                                </div>
+                                <i class="bi bi-chevron-up text-secondary" id="wh-icon-${c.id}"></i>
+                            </div>
+                            <div class="wh-branches-wrap" id="wh-branches-${c.id}">
+                                ${branchesHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            treeBox.innerHTML = '<div class="col-12 text-center text-danger py-4">خطا در دریافت اطلاعات از سرور.</div>';
+        }
+    }
+    loadWarehouseAnalytics();
+})();
+</script>
+
+<!-- مودال جزئیات، آمار ورودی/خروجی و ویرایش انبار -->
+<div class="modal fade" id="whDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom" style="background:linear-gradient(135deg,#f8fafc 0%,#eff6ff 100%);">
+                <h5 class="modal-title fw-bold fs-6 text-dark" id="whModalTitle">جزئیات و ویرایش انبار</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="whEditId">
+
+                <div class="row g-2 mb-3 text-center">
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-light border">
+                            <div class="text-muted" style="font-size:.72rem;">تعداد کالا</div>
+                            <div class="fw-bold fs-6 text-dark" id="whStatItems">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-success-subtle border border-success-subtle">
+                            <div class="text-success" style="font-size:.72rem;">میزان ورودی</div>
+                            <div class="fw-bold fs-6 text-success" id="whStatIn">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-danger-subtle border border-danger-subtle">
+                            <div class="text-danger" style="font-size:.72rem;">میزان خروجی</div>
+                            <div class="fw-bold fs-6 text-danger" id="whStatOut">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">نام انبار</label>
+                        <input type="text" id="whEditName" class="form-control form-control-sm rounded-3">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">نوع انبار</label>
+                        <select id="whEditType" class="form-select form-select-sm rounded-3">
+                            <option value="Central">Central (مرکزی)</option>
+                            <option value="RegionalHub">RegionalHub (هاب منطقه‌ای)</option>
+                            <option value="DarkStore">DarkStore (دارک‌استور)</option>
+                            <option value="Branch">Branch (شعبه)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">شهر</label>
+                        <input type="text" id="whEditCity" class="form-control form-control-sm rounded-3">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold">شماره تماس سرپرست / صاحب انبار</label>
+                        <input type="text" id="whEditPhone" class="form-control form-control-sm font-monospace rounded-3" dir="ltr">
+                    </div>
+                    <div class="col-12 mb-2">
+                        <label class="form-label small fw-semibold">منطقه / آدرس</label>
+                        <input type="text" id="whEditRegion" class="form-control form-control-sm rounded-3">
+                    </div>
+                </div>
+
+                <div class="mt-2 p-2 bg-light rounded-3 d-flex justify-content-between align-items-center">
+                    <label class="form-check-label small fw-semibold mb-0" for="whEditActive">وضعیت انبار (فعال / غیرفعال)</label>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="whEditActive" checked style="cursor:pointer;">
+                    </div>
+                </div>
+                <div id="whModalMsg" class="small mt-2"></div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" data-bs-dismiss="modal">بستن</button>
+                <button type="button" class="btn btn-sm text-white rounded-3 px-4" style="background:#ea580c;" onclick="saveWarehouseEdit()">ذخیره تغییرات</button>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+window.openWarehouseModal = async function (whId) {
+    const msgEl = document.getElementById('whModalMsg');
+    if (msgEl) msgEl.textContent = '';
+
+    try {
+        const res = await fetch(`/accounts/api/warehouses/${whId}/detail/`);
+        if (!res.ok) {
+            alert(`خطای سرور (${res.status}) در دریافت اطلاعات انبار.`);
+            return;
+        }
+        const data = await res.json();
+        if (!data.ok) {
+            alert(data.error || 'خطا در دریافت اطلاعات انبار.');
+            return;
+        }
+        const w = data.warehouse;
+        document.getElementById('whModalTitle').textContent = `${w.name} (${w.code})`;
+        document.getElementById('whEditId').value = w.id;
+        document.getElementById('whEditName').value = w.name;
+        document.getElementById('whEditType').value = w.type || 'RegionalHub';
+        document.getElementById('whEditCity').value = w.city;
+        document.getElementById('whEditPhone').value = w.phone;
+        document.getElementById('whEditRegion').value = w.region;
+        document.getElementById('whEditActive').checked = w.is_active;
+
+        document.getElementById('whStatItems').textContent = w.total_items;
+        document.getElementById('whStatIn').textContent = w.inbound_qty;
+        document.getElementById('whStatOut').textContent = w.outbound_qty;
+
+        const modalEl = document.getElementById('whDetailModal');
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    } catch (err) {
+        alert('خطا در ارتباط با سرور: ' + err.message);
+    }
+};
+
+window.saveWarehouseEdit = async function () {
+    const whId = document.getElementById('whEditId').value;
+    const msgEl = document.getElementById('whModalMsg');
+    msgEl.className = 'small mt-2 text-muted';
+    msgEl.textContent = 'در حال ذخیره...';
+
+    const payload = {
+        name: document.getElementById('whEditName').value.trim(),
+        type: document.getElementById('whEditType').value,
+        city: document.getElementById('whEditCity').value.trim(),
+        phone: document.getElementById('whEditPhone').value.trim(),
+        region: document.getElementById('whEditRegion').value.trim(),
+        is_active: document.getElementById('whEditActive').checked,
+    };
+
+    try {
+        const res = await fetch(`/accounts/api/warehouses/${whId}/update/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+            msgEl.className = 'small mt-2 text-danger';
+            msgEl.textContent = data.error || 'خطا در ذخیره.';
+            return;
+        }
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('whDetailModal')).hide();
+        location.reload();
+    } catch (err) {
+        msgEl.className = 'small mt-2 text-danger';
+        msgEl.textContent = 'خطا در ارتباط با سرور.';
+    }
+};
+</script>
 {% endblock %}
+
+
+
+  <script>
+    window.exportRbacCsv = function () {
+        const activeBtn = document.querySelector('.rbac-role-btn.active');
+        const role = activeBtn ? activeBtn.dataset.role : 'all';
+        const q = (document.getElementById('rbacSearchInput')?.value || '').trim();
+        const status = document.getElementById('rbacStatusFilter')?.value || 'all';
+        const params = new URLSearchParams({ role, status, q });
+        window.location.href = '/accounts/api/rbac/users/export/?' + params.toString();
+    };
+
+    window.forceLogoutRbacUser = async function (userId, name) {
+        if (!confirm(`آیا تمام نشست‌های فعال کاربر «${name}» بسته شود؟`)) return;
+        try {
+            const res = await fetch(`/accounts/api/rbac/users/${userId}/force-logout/`, { method: 'POST' });
+            const data = await res.json();
+            alert(data.message || data.error || 'انجام شد.');
+            if (window.loadAuditLogs) loadAuditLogs();
+        } catch (err) {
+            alert('خطا در برقراری ارتباط با سرور.');
+        }
+    };
+
+    window.loadAuditLogs = async function () {
+        const tbody = document.getElementById('rbacAuditTbody');
+        if (!tbody) return;
+        try {
+            const res = await fetch('/accounts/api/rbac/audit-logs/');
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-danger">خطا در دریافت لاگ‌ها.</td></tr>';
+                return;
+            }
+            if (!data.logs.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">هنوز هیچ عملیاتی ثبت نشده است.</td></tr>';
+                return;
+            }
+            const badges = {
+                CREATE: 'bg-success-subtle text-success',
+                UPDATE: 'bg-primary-subtle text-primary',
+                DELETE: 'bg-danger-subtle text-danger',
+                FORCE_LOGOUT: 'bg-warning-subtle text-warning-emphasis',
+            };
+            tbody.innerHTML = data.logs.map(l => `
+                <tr>
+                    <td class="font-monospace small" dir="ltr">${l.created_at}</td>
+                    <td class="fw-semibold">${l.actor}</td>
+                    <td><span class="badge ${badges[l.action] || 'bg-secondary-subtle text-dark'}">${l.action_label}</span></td>
+                    <td>${l.target_name} <span class="text-muted small font-monospace" dir="ltr">(${l.target_phone})</span></td>
+                    <td class="small text-muted">${l.details}</td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-danger">خطا در ارتباط با سرور.</td></tr>';
+        }
+    };
+
+    // بارگذاری اولیه لاگ‌ها
+    setTimeout(() => { if (window.loadAuditLogs) loadAuditLogs(); }, 300);
+  </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

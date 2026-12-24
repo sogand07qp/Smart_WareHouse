@@ -65,10 +65,10 @@
         }
         .splash-aura.show { transform: scale(1); opacity: 1; }
         .splash-row { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 20px; }
-        .courier-mover { transform: translateX(-115vw); will-change: transform; }
-        .courier-mover.enter { animation: courierRideIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-        .courier-mover.idle .courier-svg { animation: engineIdle 0.32s ease-in-out infinite alternate; }
-        @keyframes courierRideIn {
+        .09124444444-mover { transform: translateX(-115vw); will-change: transform; }
+        .09124444444-mover.enter { animation: 09124444444RideIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .09124444444-mover.idle .09124444444-svg { animation: engineIdle 0.32s ease-in-out infinite alternate; }
+        @keyframes 09124444444RideIn {
             0%   { transform: translateX(-115vw) rotate(-3deg); }
             78%  { transform: translateX(12px) rotate(1.5deg); }
             100% { transform: translateX(0) rotate(0deg); }
@@ -251,10 +251,10 @@
             .splash-brand-box { text-align: center; }
         }
             /* ===== رفت‌وآمد پیک (ورود از چپ، مکث، خروج به راست) ===== */
-        .courier-mover.exit {
-            animation: courierRideOut 0.85s cubic-bezier(0.55, 0, 0.85, 0.45) forwards !important;
+        .09124444444-mover.exit {
+            animation: 09124444444RideOut 0.85s cubic-bezier(0.55, 0, 0.85, 0.45) forwards !important;
         }
-        @keyframes courierRideOut {
+        @keyframes 09124444444RideOut {
             0%   { transform: translateX(0) rotate(0deg); }
             100% { transform: translateX(115vw) rotate(2.5deg); }
         }
@@ -387,7 +387,19 @@
             0%, 100% { transform: translateY(0); }
             50%      { transform: translateY(7px); }
         }
-    </style>
+    #loginToast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #DC2626; color: #FFFFFF; padding: 12px 22px;
+      border-radius: 14px; font-size: 0.86rem; font-weight: 700;
+      z-index: 9999; opacity: 0; pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 12px 28px rgba(220, 38, 38, 0.35);
+      max-width: 92vw; text-align: center;
+    }
+    #loginToast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #loginToast.success { background: #16A34A; box-shadow: 0 12px 28px rgba(22, 163, 74, 0.35); }
+  </style>
 </head>
 <body>
 
@@ -395,8 +407,8 @@
     <div class="splash-stage">
         <div class="splash-aura" id="splashAura"></div>
         <div class="splash-row">
-            <div class="courier-mover" id="courierTrack">
-                <svg class="courier-svg" width="190" height="158" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <div class="09124444444-mover" id="09124444444Track">
+                <svg class="09124444444-svg" width="190" height="158" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <ellipse cx="112" cy="158" rx="68" ry="8" fill="#EA580C" opacity="0.16"/>
                     <circle cx="68" cy="136" r="18" fill="#292524"/><circle cx="68" cy="136" r="9" fill="#FED7AA"/><circle cx="68" cy="136" r="4" fill="#EA580C"/>
                     <circle cx="158" cy="136" r="18" fill="#292524"/><circle cx="158" cy="136" r="9" fill="#FED7AA"/><circle cx="158" cy="136" r="4" fill="#EA580C"/>
@@ -439,7 +451,7 @@
         </div>
 
         <h1 class="auth-title" id="headerTitle">ورود به حساب کاربری</h1>
-        <p class="auth-subtitle" id="headerSub">سلام! لطفاً نام کاربری و رمز عبور خود را وارد کنید</p>
+        <p class="auth-subtitle" id="headerSub">سلام! لطفاً شماره موبایل و رمز عبور خود را وارد کنید</p>
 
         <!-- فرم ورود -->
         <div class="view-panel {% if active_panel == 'register' or active_panel == 'otp' %}hidden-panel{% endif %}" id="loginPanel">
@@ -454,10 +466,10 @@
                 <input type="hidden" name="action" value="login">
 
                 <div class="mb-2">
-                    <label class="field-label" for="loginUser">نام کاربری</label>
+                    <label class="field-label" for="loginUser">شماره موبایل</label>
                     <div class="input-clean">
                         <i class="bi bi-person"></i>
-                        <input type="text" id="loginUser" name="username" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
+                        <input type="text" id="loginUser" name="phone" placeholder="09123456789" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
                     </div>
                 </div>
 
@@ -504,11 +516,11 @@
                     <code>Pass@1234</code>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <span class="role-chip" onclick="fillDemo('superadmin')"><i class="bi bi-shield-lock"></i> ادمین کل</span>
-                    <span class="role-chip" onclick="fillDemo('hqmanager')"><i class="bi bi-building"></i> مدیر کل</span>
-                    <span class="role-chip" onclick="fillDemo('branchmgr')"><i class="bi bi-shop"></i> مدیر شعبه</span>
-                    <span class="role-chip" onclick="fillDemo('courier1')"><i class="bi bi-truck"></i> پیک</span>
-                    <span class="role-chip" onclick="fillDemo('customer1')"><i class="bi bi-bag-heart"></i> مشتری</span>
+                    <span class="role-chip" onclick="fillDemo('09121111111')"><i class="bi bi-shield-lock"></i> ادمین کل</span>
+                    <span class="role-chip" onclick="fillDemo('09122222222')"><i class="bi bi-building"></i> مدیر کل</span>
+                    <span class="role-chip" onclick="fillDemo('09123333333')"><i class="bi bi-shop"></i> مدیر شعبه</span>
+                    <span class="role-chip" onclick="fillDemo('09124444444')"><i class="bi bi-truck"></i> پیک</span>
+                    <span class="role-chip" onclick="fillDemo('09125555555')"><i class="bi bi-bag-heart"></i> مشتری</span>
                 </div>
             </div>
 
@@ -661,7 +673,7 @@
         sessionStorage.setItem('anbarino_splash_shown', '1');
         document.body.classList.add('splash-active');
 
-        const track = document.getElementById('courierTrack');
+        const track = document.getElementById('09124444444Track');
         const aura = document.getElementById('splashAura');
         const brand = document.getElementById('splashBrandBox');
         const stage = overlay.querySelector('.splash-stage');
@@ -745,7 +757,7 @@
             if (firstOtp) setTimeout(() => firstOtp.focus(), 100);
         } else {
             title.textContent = 'ورود به حساب کاربری';
-            sub.textContent = 'سلام! لطفاً نام کاربری و رمز عبور خود را وارد کنید';
+            sub.textContent = 'سلام! لطفاً شماره موبایل و رمز عبور خود را وارد کنید';
             document.getElementById('loginPanel').classList.remove('hidden-panel');
         }
     }
@@ -886,8 +898,216 @@
         switchPanel('otp');
     {% endif %}
 </script>
+  <script>
+    (function () {
+      function showToast(msg, isSuccess = false) {
+        let el = document.getElementById('loginToast');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'loginToast';
+          document.body.appendChild(el);
+        }
+        el.className = isSuccess ? 'success' : '';
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(window.__lToast);
+        window.__lToast = setTimeout(() => el.classList.remove('show'), 3200);
+      }
+
+      function getCsrf() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+      }
+
+      const form = document.querySelector('form');
+      const phoneInput = form ? form.querySelector('input[name="phone"], input[name="username"], input[type="text"], input[type="tel"]') : null;
+      const pwInput = form ? form.querySelector('input[type="password"]') : null;
+
+      if (phoneInput) {
+        phoneInput.setAttribute('maxlength', '11');
+        phoneInput.setAttribute('inputmode', 'numeric');
+        phoneInput.setAttribute('placeholder', '09123456789');
+        phoneInput.addEventListener('input', function () {
+          this.value = this.value.replace(/\D/g, '').slice(0, 11);
+        });
+      }
+
+      const roleMap = {
+        'ادمین کل': 'admin',
+        'مدیر کل': 'hq',
+        'مدیر شعبه': 'branch',
+        'پیک': '09124444444',
+        'مشتری': '09125555555',
+      };
+      document.querySelectorAll('button, a').forEach(el => {
+        const txt = (el.textContent || '').trim();
+        if (roleMap[txt]) {
+          el.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.location.href = '/accounts/quick-login/' + roleMap[txt] + '/';
+          });
+        }
+      });
+
+      async function handleLoginSubmit(e) {
+        if (e) e.preventDefault();
+        const phone = phoneInput ? phoneInput.value.trim() : '';
+        const password = pwInput ? pwInput.value : '';
+
+        if (!/^09\d{9}$/.test(phone)) {
+          showToast('شماره موبایل باید با 09 شروع شود و ۱۱ رقم عددی باشد.');
+          if (phoneInput) phoneInput.focus();
+          return;
+        }
+        if (password.length < 6) {
+          showToast('رمز عبور باید حداقل ۶ کاراکتر باشد.');
+          if (pwInput) pwInput.focus();
+          return;
+        }
+
+        try {
+          const res = await fetch('/accounts/api/phone-login/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+            body: JSON.stringify({ phone, password }),
+          });
+          const data = await res.json();
+          if (res.ok && data.redirect_url) {
+            showToast('ورود موفقیت‌آمیز! در حال انتقال...', true);
+            window.location.href = data.redirect_url;
+          } else {
+            showToast(data.error || 'شماره موبایل یا رمز عبور اشتباه است.');
+          }
+        } catch (err) {
+          showToast('خطا در برقراری ارتباط با سرور.');
+        }
+      }
+
+      if (form) {
+        form.addEventListener('submit', handleLoginSubmit);
+        const submitBtn = form.querySelector('button[type="submit"], button');
+        if (submitBtn) submitBtn.addEventListener('click', handleLoginSubmit);
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      function showToast(msg, isSuccess = false) {
+        let el = document.getElementById('loginToast');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'loginToast';
+          document.body.appendChild(el);
+        }
+        el.className = isSuccess ? 'success' : '';
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(window.__lToast);
+        window.__lToast = setTimeout(() => el.classList.remove('show'), 3200);
+      }
+
+      function getCsrf() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+      }
+
+      // پیدا کردن فرم ثبت‌نام و قرار دادن داده‌های نمونه + اعتبارسنجی
+      const forms = Array.from(document.querySelectorAll('form'));
+      const regForm = forms.find(f => (f.textContent || '').includes('ثبت‌نام') || (f.textContent || '').includes('ایجاد حساب'));
+
+      if (regForm) {
+        const nameInp = regForm.querySelector('input[name*="name"], input[placeholder*="نام"], input[type="text"]');
+        const phoneInp = regForm.querySelector('input[name*="phone"], input[type="tel"]') || regForm.querySelectorAll('input[type="text"]')[1];
+        const pwInp = regForm.querySelector('input[type="password"]');
+
+        if (nameInp) {
+          nameInp.setAttribute('placeholder', 'مثلاً علی رضایی');
+          nameInp.addEventListener('input', function () {
+            this.value = this.value.replace(/[0-9۰-۹]/g, '');
+          });
+        }
+        if (phoneInp) {
+          phoneInp.setAttribute('maxlength', '11');
+          phoneInp.setAttribute('inputmode', 'numeric');
+          phoneInp.setAttribute('placeholder', '09123456789');
+          phoneInp.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 11);
+          });
+        }
+        if (pwInp) {
+          pwInp.setAttribute('placeholder', 'حداقل ۶ کاراکتر');
+        }
+
+        regForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const full_name = nameInp ? nameInp.value.trim() : '';
+          const phone = phoneInp ? phoneInp.value.trim() : '';
+          const password = pwInp ? pwInp.value : '';
+
+          if (!full_name || /[0-9۰-۹]/.test(full_name)) {
+            showToast('نام و نام خانوادگی نباید خالی باشد یا عدد داشته باشد.');
+            return;
+          }
+          if (!/^09\d{9}$/.test(phone)) {
+            showToast('شماره تماس باید با 09 شروع شود و ۱۱ رقم عددی باشد.');
+            return;
+          }
+          if (password.length < 6) {
+            showToast('رمز عبور باید حداقل ۶ کاراکتر باشد.');
+            return;
+          }
+
+          try {
+            const res = await fetch('/accounts/api/phone-register/', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+              body: JSON.stringify({ full_name, phone, password, 09125555555_type: 'Retail' }),
+            });
+            const data = await res.json();
+            if (res.ok && data.redirect_url) {
+              showToast('حساب کاربری ساخته شد! در حال ورود...', true);
+              window.location.href = data.redirect_url;
+            } else {
+              showToast(data.error || 'خطا در ثبت‌نام.');
+            }
+          } catch (err) {
+            showToast('خطا در برقراری ارتباط با سرور.');
+          }
+        });
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      const roleMap = {
+        'ادمین کل': '/accounts/quick-login/admin/',
+        'مدیر کل': '/accounts/quick-login/hq/',
+        'مدیر شعبه': '/accounts/quick-login/branch/',
+        'پیک': '/accounts/quick-login/09124444444/',
+        'مشتری': '/accounts/quick-login/09125555555/',
+      };
+      // با capture = true قبل از هر لیسنر قدیمی قالب کلیک را می‌گیریم
+      document.addEventListener('click', function (e) {
+        const el = e.target.closest('button, a');
+        if (!el) return;
+        const txt = (el.textContent || '').trim();
+        if (roleMap[txt]) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          window.location.href = roleMap[txt];
+        }
+      }, true);
+    })();
+  </script>
 </body>
 </html>
+
+
+
+
+
 
 
 
