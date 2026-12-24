@@ -1,19 +1,4 @@
-﻿# ۱. حذف فایل موقت تست دیتابیس (اگر هنوز وجود دارد) تا وارد ریپازیتوری نشود
-if (Test - Path "check_db.py") {Remove-Item "check_db.py" -Force}
-
-# ۲. بررسی وضعیت فایل‌های تغییریافته
-git
-status
-
-# ۳. اضافه کردن همه‌ی تغییرات، ثبت کامیت و پوش به گیت‌هاب
-git
-add.
-git
-commit - m
-"feat: add HQ PipeNet-style analytics, operations tabs (expiry/restock, branches, SLA) and admin warehouse edit modal"
-git
-push
-from django.conf import settings
+﻿from django.conf import settings
 from django.db import models
 
 # Create your models here.
